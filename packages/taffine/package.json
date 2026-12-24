@@ -1,7 +1,7 @@
 {
   "name": "taffine",
   "version": "0.1.0",
-  "description": "Spring-driven transitions between UI states, with React and headless APIs.",
+  "description": "A little sugar, a lot of math. Elastic UI transitions for React.",
   "license": "MIT",
   "author": "Cairntale LLC",
   "repository": {

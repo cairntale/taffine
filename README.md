@@ -1,20 +1,41 @@
 # Taffine
 
-Taffine morphs one piece of UI into another. The React component measures its children. The headless API lets you supply the sizes and drive your own renderer.
+**A little sugar, a lot of math.** Elastic UI transitions for React.
 
-- [Library and usage](packages/taffine) · `taffine` and `taffine/headless`
-- [Playground](apps/playground) · text changes, an inline rename form, rapid reversals and a headless spring
+How wide is a button halfway between **Save** and **Saving changes…**?
 
-## Development
+With Taffine, you only write the two labels.
 
-Use Node.js 26 and the pnpm version pinned by Corepack.
+```tsx
+import Taffine from 'taffine'
+
+export function SaveLabel({ saving }: { saving: boolean }) {
+  return <Taffine>{saving ? 'Saving changes…' : 'Save'}</Taffine>
+}
+```
+
+Taffine measures the content, stretches the container to fit and brings the new label into focus. If the save finishes halfway through, the button springs back from wherever it is.
+
+[Get started with React](packages/taffine/README.md#react) · [Use the headless API](packages/taffine/README.md#headless)
+
+## Where the math comes in
+
+Imagine stretching a tall, narrow shape into a short, wide one. Width and height share a spring. A bounce that looks just right for the width could squash the height to zero. Taffine checks how much room each dimension has to bounce and uses the tighter limit.
+
+Taffine also predicts when a spring starting from rest will first reach its target. By default, that’s when the new label finishes fading in. You can read it while the button is still bouncing.
+
+## Run the playground
+
+Use Node.js 26 and the pnpm version pinned in [package.json](package.json).
 
 ```sh
 corepack pnpm install --frozen-lockfile
 corepack pnpm dev
 ```
 
-The Playground imports the built package. Turbo builds it before Vite starts, then tsdown watches the library.
+In the [playground](apps/playground/src/MorphLab.tsx), try **Headless spring** to see both dimensions move together. Then try **Rapid reversal**: pick **Large** and switch back to **Small** before the spring settles.
+
+The playground imports the built package. Turbo builds it before Vite starts, then tsdown watches for library changes.
 
 ## Checks
 
@@ -26,12 +47,14 @@ pnpm test
 pnpm --filter taffine pack
 ```
 
-The build checks package exports with publint and Are the Types Wrong. Tests run against the built entries. For local package checks, install the same tarball in a React 19 app and in a separate project without React. Check each supported Motion major independently.
+The build checks package exports with publint and Are the Types Wrong. Tests run against the built entries. To check the package as a consumer, install the same tarball in a React 19 app and a separate project without React. Test Motion 13, 14 and 15 independently.
 
 ## Releases
 
-For changes that affect `taffine`, run `pnpm exec changeset` and commit the generated file in `.changeset/` with your changes. Use `patch` for fixes and `minor` for new features. The first release is `0.1.0`. Use a `major` changeset when ready for `1.0.0`.
+If a change warrants a release, run `pnpm exec changeset` and commit the generated file alongside your changes. Follow [SemVer](https://semver.org/) when choosing the version bump.
 
-On pushes to `main`, the [Release workflow](.github/workflows/release.yml) collects pending changesets into a **Version Packages** pull request. Review the version and changelog before merging. Merging triggers checks, packs the library and publishes it to npm under `latest` using trusted publishing. The workflow also creates a Git tag and a GitHub Release.
+On pushes to `main`, the [release workflow](.github/workflows/release.yml) collects pending changesets into a **Version Packages** pull request. Review the version and changelog before merging. Once merged, the workflow runs the checks, packs the library and publishes it to npm under `latest` using trusted publishing. It also creates a Git tag and a GitHub Release.
 
-[MIT](LICENSE)
+## License
+
+[MIT](LICENSE) © 2026 Cairntale LLC

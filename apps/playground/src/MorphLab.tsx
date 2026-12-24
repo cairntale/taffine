@@ -4,7 +4,7 @@ import Taffine from 'taffine'
 import { resolveMorphTransition } from 'taffine/headless'
 import styles from './MorphLab.module.scss'
 
-const labels = ['On my way', 'Running five minutes late', 'Almost there', 'Here!']
+const labels = ['Pull.', 'A little more…', 'Just a little bit more…', 'Snap!']
 
 function TextLabels() {
   const [index, setIndex] = useState(0)

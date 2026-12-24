@@ -1,32 +1,75 @@
 # Taffine
 
-Morph text, controls and other UI between sizes without choosing a fixed width or height.
+**A little sugar, a lot of math.** Elastic UI transitions for React.
+
+A button stretches from **Save** to **Saving changes…** and springs back again. Taffine measures both labels, so you never have to guess how wide “Saving changes…” is in German.
+
+```sh
+npm install taffine motion
+```
+
+Both entry points support Motion 13, 14 and 15. In a React app, use React 19 and React DOM 19. For a custom renderer, skip straight to [Headless](#headless).
 
 ## React
 
-The default export requires React 19, React DOM 19 and Motion. No CSS import is needed.
+Wrap the part that changes. The button stays mounted while its label morphs. No CSS import required.
 
 ```tsx
 import Taffine from 'taffine'
 
-export function SaveLabel({ saving }: { saving: boolean }) {
-  return <Taffine>{saving ? 'Saving…' : 'Save'}</Taffine>
+export function SaveButton({ saving }: { saving: boolean }) {
+  return (
+    <button type="submit" disabled={saving}>
+      <Taffine>{saving ? 'Saving changes…' : 'Save'}</Taffine>
+    </button>
+  )
 }
 ```
 
-Text changes trigger a morph. For other content, change `morphKey` or the child's React key. Use `as="div"` for block content. The component respects reduced motion and makes outgoing layers inert.
+### What triggers a morph?
 
-- `duration` is the base response time in seconds. The actual time depends on the size change.
-- `elasticity={0}` removes rebound.
-- `blur={0}` disables blur and pixel sampling. Otherwise SnapDOM loads on demand and unavailable measurements fall back to an estimate.
+Strings, numbers and booleans use their string value as the key. A single keyed React element uses its React key. Other children share one key, so changing text inside an unkeyed element won’t trigger a morph.
 
-`onMorphStart` receives the transition on each animated switch, including interruptions. `onMorphingChange` reports only state changes: `true` when the handoff begins and `false` when the incoming layer finishes fading in, even if the spring is still moving.
+Set `morphKey` to choose exactly when to animate. For example, morph when a form opens or closes, not on every keystroke:
 
-React hoists and shares the inline stylesheet across instances. A normal class can override the default relative positioning. The component takes over width and height after measurement. A strict policy such as `style-src 'self'` blocks the inline stylesheet. The component does not provide a nonce option.
+```tsx
+<Taffine as="div" morphKey={editing ? 'form' : 'button'}>
+  {editing ? <RenameForm /> : <RenameButton />}
+</Taffine>
+```
+
+If you use a React `key` instead of `morphKey`, put it on the child. Changing the `key` on `<Taffine>` itself remounts the component and loses the previous measurement.
+
+### Tuning the motion
+
+| Prop         | Default | Effect                                                                                                  |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------- |
+| `elasticity` | `0.15`  | Controls rebound relative to the target size, from `0` to `1`. Set to `0` for no bounce.                |
+| `duration`   | `0.35`  | Base response time in seconds. Larger changes take longer. Zero or negative values restore the default. |
+| `blur`       | `0.35`  | Scales blur relative to visual detail, not pixels. Set to `0` to skip both blur and pixel sampling.     |
+
+Taffine starts with a blur estimate and loads SnapDOM on demand to refine it. If sampling fails, the animation continues with the estimate.
+
+### Interruptions and callbacks
+
+If the label changes mid-stretch, Taffine starts from the current size and carries over as much velocity as the next transition allows.
+
+- `onMorphStart(transition, refinement)` runs for every animated switch, including interruptions. The optional `refinement` promise resolves to a transition with updated blur, or the original transition if the sample is stale.
+- `onMorphingChange(morphing)` reports state changes. It emits `true` once, even if another switch interrupts the fade, then `false` when the active layer finishes fading in. The spring may still be moving.
+
+Neither callback fires on initial mount. With reduced motion enabled, Taffine switches instantly and skips both callbacks. Outgoing layers are inert.
+
+### Layout and styles
+
+The container and its layers default to `span`. Use `as="div"` for block content. Apply `className` or `style` to the container. A CSS class can override the default `position: relative`. After measurement, Taffine controls `width` and `height`.
+
+React shares one inline stylesheet across instances. A Content Security Policy such as `style-src 'self'` blocks it. Taffine does not accept a nonce.
 
 ## Headless
 
-`taffine/headless` needs Motion but not React, React DOM or a stylesheet. Size calculations work without a DOM. Only call `sampleDetailSize` with a rendered element in a browser.
+If you already know the sizes, you can use the same spring and fades in your own renderer.
+
+`taffine/headless` requires Motion but no React, React DOM or stylesheet. `resolveMorphTransition` runs synchronously without a DOM.
 
 ```ts
 import { resolveMorphTransition } from 'taffine/headless'
@@ -38,8 +81,14 @@ const transition = resolveMorphTransition({
 })
 ```
 
-Use `transition.spring` for size and `transition.enter.fade` and `transition.exit.fade` for layer opacity. For interruptions, `resolveMorphVelocityScale` limits inherited velocity. `refineMorphBlur` updates blur from samples without changing timing.
+Use `transition.spring` for both width and height. Animate the outgoing layer’s opacity from `1` to `0` with `transition.exit.fade` and the incoming layer’s opacity from `0` to `1` with `transition.enter.fade`.
 
-`enter.maxBlurPx` and `exit.maxBlurPx` are maximum blur radii in CSS pixels. Multiply by `1 - opacity` for the current radius. Each layer's `blurSource` is `off`, `fallback`, `detailSize` or `mixed`. `detailSize` means a size was supplied, whether measured with `sampleDetailSize` or provided directly.
+### Carrying velocity across a switch
 
-Both entries support Motion 13, 14 and 15, starting at 13.0.0, 14.0.0 and 15.0.0 respectively.
+Use the current dimensions as `from`, not the previous target. Pass the new transition and the signed width and height velocities in CSS pixels per second to `resolveMorphVelocityScale(transition, velocity)`. Multiply both velocities by the returned factor before starting the next spring.
+
+### Calculating blur
+
+For each layer, the current blur radius in CSS pixels is `layer.maxBlurPx * (1 - opacity)`. The layer’s `blurSource` tells you whether blur is disabled (`off`), estimated (`fallback`), based on a supplied detail size (`detailSize`) or a blend of the two sources (`mixed`).
+
+Supply `detailSize` directly on `from` or `to`, or call `sampleDetailSize(element, size)` on a rendered element in the browser. Pass the two sample promises to `refineMorphBlur(transition, exitDetail, enterDetail)` to update blur without changing the spring or fade timing.
