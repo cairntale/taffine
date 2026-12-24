@@ -1,6 +1,6 @@
 {
   "name": "taffine",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Spring-driven transitions between UI states, with React and headless APIs.",
   "license": "MIT",
   "author": "Cairntale LLC",
