@@ -1,0 +1,21 @@
+:where([data-taffine]) {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+}
+
+[data-taffine-layer] {
+  display: block;
+}
+
+[data-taffine-layer][data-positioned] {
+  position: absolute;
+  inset: 0;
+}
+
+[data-taffine-content] {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+}
