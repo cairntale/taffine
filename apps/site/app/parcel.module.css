@@ -1,0 +1,28 @@
+.parcel {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  color: var(--warm);
+  line-height: 1.2;
+}
+.parcel svg {
+  color: var(--gold);
+}
+.details {
+  display: grid;
+  gap: 0.22em;
+  text-align: left;
+  white-space: nowrap;
+}
+.details strong {
+  font-weight: 600;
+}
+.details > span {
+  font-size: max(0.77em, 13px);
+}
+.progress {
+  height: 0.26em;
+  margin-top: 0.25em;
+  border-radius: 1em;
+  background: linear-gradient(to right, var(--gold) 75%, #fff4 75%);
+}

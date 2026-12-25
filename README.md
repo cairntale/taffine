@@ -24,7 +24,7 @@ Imagine stretching a tall, narrow shape into a short, wide one. Width and height
 
 Taffine also predicts when a spring starting from rest will first reach its target. By default, that’s when the new label finishes fading in. You can read it while the button is still bouncing.
 
-## Run the playground
+## Run the website
 
 Use Node.js 26 and the pnpm version pinned in [package.json](package.json).
 
@@ -33,9 +33,11 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm dev
 ```
 
-In the [playground](apps/playground/src/MorphLab.tsx), try **Headless spring** to see both dimensions move together. Then try **Rapid reversal**: pick **Large** and switch back to **Small** before the spring settles.
+Open the local URL printed by React Router. The [site](apps/site) includes the homepage, [Playground](apps/site/app/playground.tsx) at `/playground` and [References](apps/site/app/references.tsx) at `/references`.
 
-The playground imports the built package. Turbo builds it before Vite starts, then tsdown watches for library changes.
+In Playground, try **Headless** to see both dimensions move together. In **Parcel**, start with **Icon**, pick **Card**, then switch back to **Icon** before the spring settles. The site imports the built package. Turbo builds it before Vite starts, then tsdown watches for library changes.
+
+Set `VITE_SITE_URL` to the public origin before building to generate absolute metadata URLs and a sitemap. Deploy `apps/site/dist/client` on a static host that serves each route's own `index.html` and returns 404 for unknown paths.
 
 ## Checks
 

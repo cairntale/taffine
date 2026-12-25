@@ -1,0 +1,454 @@
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(235px, 30vw, 414px);
+  grid-template-rows: minmax(360px, 1fr) auto;
+  gap: var(--gap);
+  padding-bottom: var(--edge);
+  min-height: calc(100svh - var(--mast-height));
+}
+.stage,
+.examples button,
+.panels section {
+  corner-shape: var(--corner-shape);
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+}
+.stage {
+  background: var(--gold);
+  padding: 20px var(--inset);
+  display: grid;
+  min-width: 0;
+  grid-template-rows: 38px 1fr 44px;
+}
+.caption,
+.example,
+.actions,
+.examples button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.caption {
+  font-size: 18px;
+  gap: 10px;
+}
+.caption small {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 500 14px var(--type);
+}
+.caption > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+}
+.caption > span:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  border-radius: 100%;
+}
+.example {
+  justify-content: center;
+  gap: 2vw;
+  min-width: 0;
+}
+.example > svg {
+  height: clamp(95px, 14vw, 175px);
+  width: 5.5vw;
+  max-width: 69px;
+}
+.example > svg:last-child {
+  transform: scaleX(-1);
+}
+.surface,
+.shape {
+  background: var(--fg);
+  color: var(--warm);
+}
+.shape {
+  border-radius: 999px;
+}
+.surface {
+  corner-shape: var(--corner-shape);
+  border-radius: calc(24px * var(--radius-scale));
+}
+.frame {
+  display: flex;
+  align-items: center;
+  padding: 24px 2vw;
+  font-size: clamp(21px, 3.45vw, 46px);
+  line-height: 1.16;
+}
+.parcel {
+  display: flex;
+  font-size: clamp(20px, 2.55vw, 34px);
+  padding: 0.95em;
+}
+button.frame {
+  min-height: 44px;
+}
+.example form {
+  display: flex;
+  padding: 20px 1.5vw;
+  gap: 4px;
+  align-items: center;
+  font-size: 18px;
+}
+.example form button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.example input {
+  min-height: 44px;
+  width: min(14vw, 190px);
+  border: 0;
+  corner-shape: var(--corner-shape);
+  border-radius: calc(8px * var(--radius-scale));
+  background: var(--warm);
+  padding: 10px;
+  color: var(--fg);
+}
+.toolbar {
+  display: grid;
+  place-items: center;
+}
+.actions {
+  justify-content: center;
+  gap: 10px;
+}
+.actions button,
+.panels :global(.line) button {
+  border: 1px solid #18151070;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 16px;
+  font: 500 15px var(--type);
+  white-space: nowrap;
+  border-radius: 999px;
+  gap: 6px;
+}
+.actions button[aria-pressed='true'] {
+  color: var(--gold);
+  background: var(--fg);
+}
+.copyState {
+  display: grid;
+}
+.copyState svg {
+  grid-area: 1 / 1;
+}
+.copyState svg[data-hidden='true'] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copyState svg {
+    transition: opacity 120ms ease-out 50ms;
+  }
+  .copyState svg[data-hidden='true'] {
+    transition: opacity 80ms ease-out;
+  }
+  .actions button svg,
+  .panels button > svg,
+  .copyState {
+    transition: scale 140ms ease-out;
+  }
+  .actions button:active:not(:disabled) svg,
+  .panels button:active:not(:disabled) > svg,
+  .panels button:active .copyState {
+    scale: 0.78;
+    transition-duration: 55ms;
+  }
+}
+.examples {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  gap: var(--gap);
+}
+.examples button {
+  padding: 0 var(--inset);
+  font-size: clamp(20px, 2.45vw, 33px);
+  font-weight: 600;
+  background: var(--pink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .examples button {
+    transition: scale 300ms ease-out;
+    transition-timing-function: linear(
+      0,
+      0.087,
+      0.286,
+      0.519,
+      0.734,
+      0.906,
+      1.023,
+      1.089,
+      1.114,
+      1.11,
+      1.091,
+      1.064,
+      1.038,
+      1.017,
+      1.001,
+      0.992,
+      0.987,
+      0.987,
+      0.989,
+      0.992,
+      1
+    );
+  }
+  .examples button:active {
+    scale: 0.96;
+    transition: scale 65ms ease-out;
+  }
+}
+.examples button:nth-child(2) {
+  background: var(--red);
+}
+.examples button:nth-child(4) {
+  background: var(--warm);
+}
+.examples button[aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+}
+.examples svg {
+  width: min(5.4vw, 52px);
+  height: auto;
+}
+.panels {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.panels section {
+  min-width: 0;
+  background: var(--warm);
+  padding: 18px var(--inset);
+  display: flex;
+  flex-direction: column;
+}
+.panels :global(.line) {
+  padding-bottom: 12px;
+  gap: 8px;
+}
+.panels h2 {
+  font-size: 26px;
+  margin-right: auto;
+}
+.panels :global(.line) button {
+  font-size: 14px;
+  padding-inline: 14px;
+}
+.panels :global(.line) button:disabled {
+  opacity: 0.45;
+}
+.knobs {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  height: 196px;
+  border-top: 1px solid #1716122b;
+}
+.rows {
+  width: 100cqi;
+}
+.rows label {
+  grid-template-columns: 100px minmax(0, 1fr) 64px;
+  gap: 16px;
+  min-height: 65px;
+}
+.rows label + label {
+  border-top: 1px solid #1716122b;
+}
+.panels label code {
+  font-size: 16px;
+}
+.panels output {
+  text-align: right;
+  font-size: 15px;
+}
+.panels section:last-child {
+  background: #e4e9ff;
+}
+.source {
+  border-top: 1px solid #15172c2d;
+  overflow: auto;
+  padding-top: 12px;
+  height: 196px;
+}
+.panels pre {
+  white-space: pre;
+}
+.panels pre,
+.panels pre code {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.tabs {
+  display: none;
+}
+@media (max-width: 940px) {
+  .panels section {
+    padding: 14px var(--inset);
+  }
+  .panels label {
+    grid-template-columns: 80px minmax(0, 1fr) 60px;
+    gap: 9px;
+  }
+  .panels label code {
+    font-size: 13px;
+  }
+  .example form {
+    font-size: 15px;
+  }
+  .panels pre,
+  .panels pre code {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(245px, 1fr) 79px 52px auto;
+  }
+  .stage {
+    padding: 12px var(--inset) 16px;
+    grid-template-rows: 30px 1fr 44px;
+  }
+  .caption,
+  .caption small {
+    font-size: 13px;
+  }
+  .caption > span {
+    gap: 6px;
+  }
+  .caption > span:before {
+    width: 8px;
+    height: 8px;
+  }
+  .example {
+    gap: 1.5vw;
+  }
+  .frame {
+    font-size: clamp(16px, 5.1vw, 30px);
+    padding: 18px 3vw;
+  }
+  .example form {
+    padding: 9px;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .example form button {
+    padding-inline: 7px;
+  }
+  .example input {
+    width: clamp(100px, 30vw, 180px);
+    font-size: 16px;
+    padding: 6px;
+  }
+  .parcel {
+    font-size: clamp(16px, 4.7vw, 26px);
+    padding: 0.8em;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .actions :global(.playback) {
+    justify-content: center;
+    min-width: 44px;
+  }
+  .actions :global(.playback-text) {
+    display: none;
+  }
+  .surface {
+    border-radius: calc(17px * var(--radius-scale));
+  }
+  .actions button {
+    padding-inline: clamp(8px, 3vw, 14px);
+  }
+  .example > svg {
+    height: 94px;
+    width: 6vw;
+  }
+  .examples {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 1fr;
+    gap: var(--gap);
+  }
+  .examples button {
+    font-size: clamp(12px, 3.2vw, 15px);
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+  }
+  .examples svg {
+    width: 30px;
+  }
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 238px;
+  }
+  .panels section {
+    padding: 6px var(--inset) 9px;
+  }
+  .panels section[data-active='false'] {
+    display: none;
+  }
+  .panels :global(.line) {
+    padding-bottom: 4px;
+  }
+  .panels h2 {
+    font-size: 20px;
+  }
+  .panels :global(.line) button {
+    padding-inline: clamp(8px, 3vw, 14px);
+  }
+  .panels label {
+    grid-template-columns: 80px minmax(0, 1fr) 52px;
+    min-height: 61px;
+  }
+  .panels label code {
+    font-size: 13px;
+  }
+  .panels output {
+    font-size: 13px;
+  }
+  .tabs {
+    display: flex;
+    background: var(--warm);
+    corner-shape: var(--corner-shape);
+    border-radius: calc(14px * var(--radius-scale));
+    padding: 4px;
+  }
+  .tabs button {
+    flex: 1;
+    corner-shape: var(--corner-shape);
+    border-radius: calc(10px * var(--radius-scale));
+    font-weight: 550;
+  }
+  .tabs button[aria-pressed='true'] {
+    background: white;
+    box-shadow: 0 1px 5px #0002;
+  }
+  .panels pre,
+  .panels pre code {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .knobs,
+  .source {
+    height: 185px;
+  }
+}

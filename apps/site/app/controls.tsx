@@ -1,0 +1,201 @@
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
+import Taffine from 'taffine'
+import { useOutletContext } from 'react-router'
+import Check from 'kubai-icons-react/line/icons/check'
+import CopyGlyph from 'kubai-icons-react/line/icons/copy'
+import Pause from 'kubai-icons-react/line/icons/pause'
+import Play from 'kubai-icons-react/line/icons/play'
+import { icon } from './icons'
+import { defaultMorphOptions } from 'taffine/headless'
+
+export type Settings = typeof defaultMorphOptions
+export type Knob = keyof Settings
+export const knobs = ['elasticity', 'duration', 'blur'] as const
+
+const preference = '(prefers-reduced-motion: reduce)'
+function subscribe(change: () => void) {
+  const media = matchMedia(preference)
+  media.addEventListener('change', change)
+  return () => media.removeEventListener('change', change)
+}
+export function useReduced() {
+  return useSyncExternalStore(
+    subscribe,
+    () => matchMedia(preference).matches,
+    () => false,
+  )
+}
+
+export function usePlayback() {
+  const [paused, setPaused] = useState(false)
+  const reduced = useReduced()
+  return { running: !reduced && !paused, reduced, toggle: () => setPaused(value => !value) }
+}
+type Playback = ReturnType<typeof usePlayback>
+export function useSite() {
+  return useOutletContext<{
+    settings: Settings
+    setSettings: Dispatch<SetStateAction<Settings>>
+  }>()
+}
+
+export function PlayToggle({
+  playback,
+  target,
+  morph = false,
+}: {
+  playback: Playback
+  target?: string
+  morph?: boolean
+}) {
+  if (playback.reduced) return null
+  const text = playback.running ? 'Pause' : 'Play'
+  const Glyph = playback.running ? Pause : Play
+  return (
+    <button
+      className="playback"
+      onClick={playback.toggle}
+      aria-label={target ? text + ' ' + target : text}
+    >
+      <Glyph {...icon} size={16} />
+      <span className="playback-text">{morph ? <Taffine>{text}</Taffine> : text}</span>
+    </button>
+  )
+}
+
+// A manual change starts a fresh dwell time. Never catch up on hidden tabs.
+export function useCycle(
+  count: number,
+  dwell: number | ((index: number) => number),
+  running: boolean,
+) {
+  const [index, set] = useState(0)
+  const delay = typeof dwell === 'number' ? dwell : dwell(index)
+  const next = () => set(n => (n + 1) % count)
+  const advance = useEffectEvent(next)
+  useEffect(() => {
+    if (!running) return
+    let id: number
+    function schedule() {
+      clearTimeout(id)
+      if (!document.hidden) id = window.setTimeout(() => advance(), delay)
+    }
+    schedule()
+    document.addEventListener('visibilitychange', schedule)
+    return () => {
+      clearTimeout(id)
+      document.removeEventListener('visibilitychange', schedule)
+    }
+  }, [running, delay, index])
+  return [index, next, set] as const
+}
+
+export function useCopy(value: string) {
+  const [result, setResult] = useState<{ value: string; status: string }>()
+  const status = result?.value === value ? result.status : ''
+  const timer = useRef<number>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setResult({ value, status: 'Copied' })
+    } catch {
+      setResult({ value, status: 'Copy failed' })
+    }
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setResult(undefined), 1800)
+  }
+  return { status, copy, copied: status === 'Copied' }
+}
+
+export function CopyIcon() {
+  return <CopyGlyph {...icon} size={20} className="copy-glyph" />
+}
+
+export function CopyStatus({ status }: { status: string }) {
+  return (
+    <span role="status" className={status === 'Copy failed' ? 'copy-error' : 'sr'}>
+      {status}
+    </span>
+  )
+}
+
+export function Copy({
+  value,
+  label = 'Copy code',
+  text,
+}: {
+  value: string
+  label?: string
+  text?: string
+}) {
+  const { status, copy, copied } = useCopy(value)
+  return (
+    <button className="copy" aria-label={label} onClick={copy}>
+      {text}
+      {copied ? <Check {...icon} size={20} strokeWidth={3} trigger="none" /> : <CopyIcon />}
+      <CopyStatus status={status} />
+    </button>
+  )
+}
+
+export function Code({ value }: { value: string }) {
+  return (
+    <pre>
+      <code>
+        {value
+          .split(/(Taffine|resolveMorphTransition|motion\.div|\b\d+\.\d+\b)/)
+          .map((part, i) => (i % 2 === 0 ? part : <b key={i}>{part}</b>))}
+      </code>
+    </pre>
+  )
+}
+
+export function Snippet({ value }: { value: string }) {
+  return (
+    <div className="snip">
+      <Code value={value} />
+      <Copy value={value} />
+    </div>
+  )
+}
+
+export const minimum = (key: Knob) => (key === 'duration' ? 0.1 : 0)
+export function Slider({
+  name,
+  value,
+  change,
+}: {
+  name: Knob
+  value: number
+  change: (value: number) => void
+}) {
+  const min = minimum(name)
+  const formatted = value.toFixed(2) + (name === 'duration' ? ' s' : '')
+  return (
+    <label className="slider">
+      <code>{name}</code>
+      <input
+        type="range"
+        aria-label={name}
+        aria-valuetext={formatted}
+        style={{ '--fraction': (value - min) / (1 - min) } as CSSProperties}
+        min={min}
+        max={1}
+        step={0.01}
+        value={value}
+        onChange={e => change(e.currentTarget.valueAsNumber)}
+      />
+      <output>{formatted}</output>
+    </label>
+  )
+}
