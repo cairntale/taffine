@@ -1,0 +1,9 @@
+{
+  "name": "taffine",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./apps/site/dist/client",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}
