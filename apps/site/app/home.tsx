@@ -18,6 +18,7 @@ import {
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import ArrowDown from 'kubai-icons-react/line/icons/arrow-down'
 import Check from 'kubai-icons-react/line/icons/check'
+import { Instruments } from './instruments'
 import { ParcelView } from './parcel'
 import { icon, trailingIcon } from './icons'
 import styles from './home.module.css'
@@ -92,44 +93,6 @@ function CopyExample({ kind }: { kind: keyof typeof examples }) {
   )
 }
 
-const paletteViews = ['swatches', 'picker', 'chip'] as const
-
-function Palette({ running }: { running: boolean }) {
-  const [index, next] = useCycle(paletteViews.length, 2350, running)
-  const view = paletteViews[index]
-  return (
-    <button
-      className={styles.palette}
-      data-view={view}
-      aria-label="Next color picker layout"
-      onClick={next}
-    >
-      <Taffine morphKey={view} duration={0.42}>
-        {view === 'picker' ? (
-          <span className={styles.picker}>
-            <span className={styles.spectrum} />
-            <span className={styles.hue} />
-          </span>
-        ) : (
-          <span className={styles.swatches}>
-            <span className={styles.chip}>
-              <Check {...icon} size="0.63em" trigger="none" strokeWidth={3} />
-            </span>
-            {view === 'swatches' && (
-              <>
-                <span style={{ background: 'var(--pink)' }} />
-                <span style={{ background: 'var(--red)' }} />
-                <span style={{ background: 'var(--gold)' }} />
-                <span style={{ background: 'var(--milk)' }} />
-              </>
-            )}
-          </span>
-        )}
-      </Taffine>
-    </button>
-  )
-}
-
 function useInView<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [visible, setVisible] = useState(false)
@@ -177,7 +140,7 @@ function Poster() {
             <img src="/kinetic-wrap.png" alt="" fetchPriority="high" />
             <PlayToggle playback={playback} target="poster" />
           </div>
-          <Palette running={running} />
+          <Instruments running={running} />
         </div>
         <div className={styles.stack}>
           <div className={styles.ffi}>

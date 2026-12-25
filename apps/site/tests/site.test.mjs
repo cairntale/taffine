@@ -12,7 +12,7 @@ const routes = [
       '<code>npm i taffine motion</code>',
       '&lt;Taffine&gt;{view}&lt;/Taffine&gt;',
       'morphKey={mode}',
-      'aria-label="Next color picker layout"',
+      'aria-label="Pause poster"',
       '<code>elasticity</code>',
       '<code>duration</code>',
       '<code>blur</code>',
@@ -50,6 +50,19 @@ for (const [route, title, content] of routes) {
       'utf8',
     )
     const page = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
+    if (route === '/') {
+      const demo = page.match(/<button\b[^>]*data-view="swatches"[^>]*>[\s\S]*?<\/button>/)?.[0]
+      assert.ok(demo, 'Missing interactive swatches before hydration')
+      assert.ok(demo.includes('aria-label="Show next control (current: swatches)"'))
+      assert.doesNotMatch(demo, /<video\b/)
+      // The first observer update must not shift the poster.
+      const svg = demo.match(/data-taffine[\s\S]*?(<svg\b[^>]*>)/)?.[1]
+      assert.ok(svg, 'Missing Taffine artwork')
+      for (const axis of ['width', 'height']) {
+        const size = svg.match(new RegExp(axis + '="([^"]+)"'))?.[1]
+        assert.ok(size && demo.includes('--control-' + axis + ':' + size))
+      }
+    }
     assert.ok(page.includes('<title>' + title + '</title>'))
     assert.match(page, /<meta name="description" content="[^"]+"/)
     const canonical = page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]

@@ -1,8 +1,10 @@
 .poster {
+  --row-height: clamp(125px, 15.36vw, 224px);
   display: grid;
+  height: calc(3 * var(--row-height) + 2 * var(--gap));
   grid-template-columns: max-content 1fr clamp(155px, 18vw, 254px) max-content;
-  grid-template-rows: repeat(3, clamp(125px, 15.36vw, 224px));
-  grid-template-areas: 'ta ta sweet tag' 'palette ffi ffi ffi' 'bottom bottom bottom bottom';
+  grid-template-rows: minmax(0, 1fr) max-content minmax(0, 1fr);
+  grid-template-areas: 'ta ta sweet tag' 'instruments ffi ffi ffi' 'bottom bottom bottom bottom';
   gap: var(--gap);
 }
 .top,
@@ -16,7 +18,7 @@
 .ne,
 .candy,
 .tag,
-.palette,
+.instruments,
 .inline,
 .start,
 .math,
@@ -86,7 +88,6 @@
   object-fit: contain;
 }
 .tag,
-.palette,
 .inline {
   display: grid;
   place-items: center;
@@ -103,47 +104,53 @@
   font: italic 1.1em/0.98 Georgia;
   text-align: center;
 }
-.palette {
-  --picker-inset: 0.32em;
-  --inner-radius: 0.16em;
-  grid-area: palette;
-  background: var(--milk);
-  padding-inline: min(4vw, 62px);
-  font-size: clamp(26px, 3.7vw, 53px);
+.instruments {
+  --pad-x: 1.5em;
+  --pad-y: 1em;
+  --pull: 0.16;
+  grid-area: instruments;
+  display: grid;
+  place-items: center;
+  padding-inline: calc(var(--pad-x) + (4em - var(--control-width)) * var(--pull));
+  padding-block: calc(var(--pad-y) + (3.5em - var(--control-height)) * var(--pull));
+  font-size: clamp(24px, 3.1vw, 44px);
   outline-offset: -5px;
+  background: var(--milk);
 }
-.palette [data-taffine] {
+.housing {
+  overflow: hidden;
   background: var(--fg);
   border-radius: 0.8em;
   transition:
     border-radius 280ms ease-out,
     corner-shape 280ms ease-out;
-  overflow: hidden;
 }
-.palette[data-view='picker'] [data-taffine] {
+.instruments[data-view='picker'] .housing,
+.instruments[data-view='wave'] .housing,
+.instruments[data-view='matrix'] .housing {
   corner-shape: var(--corner-shape);
-  border-radius: calc((var(--picker-inset) + var(--inner-radius)) * var(--radius-scale));
+  border-radius: calc(0.54em * var(--radius-scale));
 }
-.swatches {
-  display: flex;
-  gap: 0.17em;
-  padding: 0.3em;
+.instruments[data-view='picker'] .housing {
+  border-radius: calc(0.6em * var(--radius-scale));
 }
-.swatches > span {
-  width: 1em;
-  height: 1em;
-  border-radius: 50%;
+/* Cap each radius independently so a compressed circle becomes an ellipse.
+   The dial narrows while it grows taller, so its vertical radius follows height. */
+.instruments[data-view='check'] .housing {
+  border-radius: min(0.8em, 50%);
 }
-.chip {
-  display: grid;
-  place-items: center;
-  background: var(--blue);
-  color: white;
+.instruments[data-view='dial'] .housing {
+  border-radius: min(1.88em, 50%) / 50%;
+}
+.instruments[data-view='shapes'] .housing {
+  border-radius: 0.84em;
 }
 .picker {
+  --picker-inset: 0.32em;
+  --inner-radius: 0.16em;
   display: grid;
+  grid-template-rows: 1fr auto;
   gap: var(--picker-inset);
-  width: 4.9em;
   padding: var(--picker-inset);
 }
 .spectrum,
@@ -153,7 +160,6 @@
 .spectrum {
   corner-shape: var(--corner-shape);
   border-radius: calc(var(--inner-radius) * var(--radius-scale));
-  height: 1.78em;
   background: linear-gradient(transparent, #000), linear-gradient(90deg, white, #153aff);
 }
 .hue {
@@ -515,10 +521,11 @@ button:active .duplicate {
   .stack {
     flex-direction: column;
   }
-  .palette {
-    height: clamp(70px, 20vw, 95px);
+  .instruments {
+    --pad-x: 1.4em;
+    --pad-y: 1.35em;
+    flex: none;
     font-size: clamp(16px, 5vw, 25px);
-    min-width: 30vw;
   }
   .candy img {
     transform: rotate(-36deg) scale(1.1);
