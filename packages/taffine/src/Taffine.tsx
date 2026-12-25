@@ -10,14 +10,8 @@ import {
   type Key,
   type ReactNode,
 } from 'react'
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  type MotionValue,
-} from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { createDimension } from './dimension'
 import MorphLayer, { type LayerMeasurement, type StartExit } from './MorphLayer'
 import { sampleDetailSize } from './raster'
 import {
@@ -27,7 +21,6 @@ import {
   resolveMorphVelocityScale,
   type MorphOptions,
   type MorphSize,
-  type MorphSpringConfig,
   type MorphTransition,
 } from './transition'
 import sheet from './Taffine.css'
@@ -114,8 +107,10 @@ export default function Taffine({
   }
 
   const [hasMeasured, setHasMeasured] = useState(false)
-  const width = useMotionValue(0)
-  const height = useMotionValue(0)
+  const [horizontal] = useState(createDimension)
+  const [vertical] = useState(createDimension)
+  const width = horizontal.value
+  const height = vertical.value
 
   const activeLayerIdRef = useRef(-1)
   const morphingRef = useRef(false)
@@ -139,21 +134,6 @@ export default function Taffine({
       return size
     }
     return { ...size, detailSize: precomputed.detailSize }
-  }
-
-  function animateDimension(
-    value: MotionValue<number>,
-    target: number,
-    spring: MorphSpringConfig,
-    velocity: number,
-  ) {
-    if (target <= 0) return
-    const current = value.get()
-    if (reducedMotion || !current || current === target) {
-      value.jump(target)
-    } else {
-      animate(value, target, { ...spring, velocity })
-    }
   }
 
   function applyBlur(
@@ -202,8 +182,8 @@ export default function Taffine({
     const { width: nextWidth, height: nextHeight } = enteringLayer.size
 
     if (!exitingLayer) {
-      if (nextWidth > 0) width.jump(nextWidth)
-      if (nextHeight > 0) height.jump(nextHeight)
+      horizontal.moveTo(nextWidth)
+      vertical.moveTo(nextHeight)
       setHasMeasured(true)
       return null
     }
@@ -224,8 +204,9 @@ export default function Taffine({
       height: from.height === nextHeight ? 0 : height.getVelocity(),
     }
     const velocityScale = resolveMorphVelocityScale(transition, velocity)
-    animateDimension(width, nextWidth, transition.spring, velocity.width * velocityScale)
-    animateDimension(height, nextHeight, transition.spring, velocity.height * velocityScale)
+    const spring = reducedMotion ? undefined : transition.spring
+    horizontal.moveTo(nextWidth, spring, velocity.width * velocityScale)
+    vertical.moveTo(nextHeight, spring, velocity.height * velocityScale)
 
     if (!reducedMotion) {
       const refinement = applyBlur(exitingLayer, enteringLayer, transition)
@@ -245,8 +226,8 @@ export default function Taffine({
       layer.size = { ...size, fontSize: layer.size.fontSize }
       layer.detailPromise = undefined
     }
-    if (size.width > 0) width.jump(size.width)
-    if (size.height > 0) height.jump(size.height)
+    horizontal.resize(size.width)
+    vertical.resize(size.height)
   }
 
   function onRequestExit(startExit: StartExit) {
@@ -263,10 +244,10 @@ export default function Taffine({
 
   useEffect(
     () => () => {
-      width.stop()
-      height.stop()
+      horizontal.position.stop()
+      vertical.position.stop()
     },
-    [width, height],
+    [horizontal, vertical],
   )
 
   const Root = as === 'div' ? motion.div : motion.span
