@@ -13,6 +13,7 @@ export interface LayerMeasurement {
   node: HTMLElement
   size: MorphSize
   maxBlurRadius: MotionValue<number>
+  opacity: MotionValue<number>
 }
 
 export type StartExit = (transition: MorphTransition | null) => void
@@ -20,15 +21,14 @@ export type StartExit = (transition: MorphTransition | null) => void
 interface MorphLayerProps {
   layerId: number
   as: 'span' | 'div'
-  isInitial: boolean
+  ready: boolean
   positioned: boolean
   width: MotionValue<number>
   height: MotionValue<number>
   reducedMotion: boolean
-  onMeasure: (layerId: number, measurement: LayerMeasurement) => MorphTransition | null
-  onEnterComplete: (layerId: number) => void
+  onMeasure: (layerId: number, measurement: LayerMeasurement) => void
   onResize: (layerId: number, size: MorphSize) => void
-  onRequestExit: (startExit: StartExit) => void
+  onRequestExit: (layerId: number, startExit: StartExit) => void
   children: ReactNode
 }
 
@@ -46,22 +46,22 @@ function measureLayer(node: HTMLElement): MorphSize {
 export default function MorphLayer({
   layerId,
   as,
-  isInitial,
+  ready,
   positioned,
   width,
   height,
   reducedMotion,
   onMeasure,
-  onEnterComplete,
   onResize,
   onRequestExit,
   children,
 }: MorphLayerProps) {
   const [isPresent, safeToRemove] = usePresence()
+  const interactive = isPresent && ready
   const contentRef = useRef<HTMLDivElement & HTMLSpanElement>(null)
   const naturalWidth = useMotionValue(0)
   const naturalHeight = useMotionValue(0)
-  const opacity = useMotionValue(isInitial ? 1 : 0)
+  const opacity = useMotionValue(ready ? 1 : 0)
   const maxBlurRadius = useMotionValue(0)
   const filter = useTransform(() => {
     const radius = maxBlurRadius.get() * (1 - opacity.get())
@@ -81,22 +81,12 @@ export default function MorphLayer({
     const node = contentRef.current
     if (!node) return
 
-    let cancelled = false
-
     const size = measureLayer(node)
     measuredSizeRef.current = size
     naturalWidth.jump(size.width)
     naturalHeight.jump(size.height)
 
-    const transition = onMeasure(layerId, { size, node, maxBlurRadius })
-    if (isInitial || reducedMotion || !transition) {
-      opacity.jump(1)
-      onEnterComplete(layerId)
-    } else {
-      void animate(opacity, 1, transition.enter.fade).then(() => {
-        if (!cancelled) onEnterComplete(layerId)
-      })
-    }
+    onMeasure(layerId, { size, node, maxBlurRadius, opacity })
 
     const observer = new ResizeObserver(([entry]) => {
       const { width: nextWidth, height: nextHeight } = entry.contentRect
@@ -114,11 +104,9 @@ export default function MorphLayer({
     })
     observer.observe(node)
 
-    return () => {
-      cancelled = true
-      observer.disconnect()
-      opacity.stop()
-    }
+    // The parent owns the fade. Strict Mode can replay this measurement
+    // effect after a synchronous switch has already started.
+    return () => observer.disconnect()
     // Parent renders must not restart the same layer's fade.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layerId])
@@ -126,7 +114,7 @@ export default function MorphLayer({
   useLayoutEffect(() => {
     if (isPresent || exitingRef.current) return
     exitingRef.current = true
-    onRequestExit(transition => {
+    onRequestExit(layerId, transition => {
       if (reducedMotion || !transition) {
         opacity.jump(0)
         safeToRemove?.()
@@ -136,7 +124,7 @@ export default function MorphLayer({
         safeToRemove?.()
       })
     })
-  }, [isPresent, safeToRemove, reducedMotion, opacity, onRequestExit])
+  }, [layerId, isPresent, safeToRemove, reducedMotion, opacity, onRequestExit])
 
   const Layer = as === 'div' ? motion.div : motion.span
   const Content = as
@@ -145,9 +133,9 @@ export default function MorphLayer({
     <Layer
       data-taffine-layer=""
       data-positioned={positioned ? '' : undefined}
-      aria-hidden={isPresent ? undefined : true}
-      inert={isPresent ? undefined : true}
-      style={{ opacity, filter, pointerEvents: isPresent ? undefined : 'none' }}
+      aria-hidden={interactive ? undefined : true}
+      inert={interactive ? undefined : true}
+      style={{ opacity, filter, pointerEvents: interactive ? undefined : 'none' }}
     >
       {/* Apply blur after scaling so an uneven stretch cannot distort the blur kernel. */}
       <Layer

@@ -76,18 +76,31 @@ function useRename(active: boolean) {
   const input = useRef<HTMLInputElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const restoreFocus = useRef(false)
+  const reduced = useReduced()
+
+  function focusControl() {
+    if (editing) {
+      restoreFocus.current = true
+      input.current?.focus()
+      input.current?.select()
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false
+      trigger.current?.focus()
+    }
+  }
+
   useLayoutEffect(() => {
     if (!active) {
       restoreFocus.current = false
       if (editing) setEditing(false)
-    } else if (editing) {
-      restoreFocus.current = true
-      input.current?.focus()
-      input.current?.select()
-    } else if (restoreFocus.current) trigger.current?.focus()
-  }, [active, editing])
+    } else if (reduced) {
+      // Instant switches skip onMorphStart.
+      focusControl()
+    }
+  }, [active, editing, reduced])
   return {
     title: 'Device name',
+    onMorphStart: focusControl,
     detail: name,
     detailKey: name,
     key: editing ? 'form' : 'button',
@@ -235,6 +248,7 @@ function Stage({ scene, settings }: { scene: Scene; settings: Settings }) {
           {...settings}
           className={scene === 'headless' ? s.shape : s.surface}
           morphKey={`${scene}:${view.key}`}
+          onMorphStart={scene === 'rename' ? rename.onMorphStart : undefined}
         >
           {view.content}
         </Taffine>

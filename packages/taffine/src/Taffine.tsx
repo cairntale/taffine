@@ -10,13 +10,12 @@ import {
   type Key,
   type ReactNode,
 } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { animate, AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { createDimension } from './dimension'
 import MorphLayer, { type LayerMeasurement, type StartExit } from './MorphLayer'
-import { sampleDetailSize } from './raster'
+import { prepareDetails, watchDetail, type Details, type SampleLayer } from './sampling'
 import {
   defaultMorphOptions,
-  refineMorphBlur,
   resolveMorphTransition,
   resolveMorphVelocityScale,
   type MorphOptions,
@@ -45,9 +44,9 @@ export interface TaffineProps extends MorphOptions {
    */
   onMorphingChange?: (morphing: boolean) => void
   /**
-   * Runs for each animated switch, including interruptions, but not on initial
-   * mount or with reduced motion. When sampling is needed, `refinement` resolves
-   * to a transition with updated blur or the original object if the capture is stale.
+   * Runs when the spring and fades start with their final blur values.
+   * Skipped on mount, with reduced motion, or if superseded while sampling.
+   * The legacy second argument is no longer passed.
    */
   onMorphStart?: (transition: MorphTransition, refinement?: Promise<MorphTransition>) => void
   className?: string
@@ -57,9 +56,10 @@ export interface TaffineProps extends MorphOptions {
 /** Precomputed detail by morph key. Reused only when the measured dimensions match. */
 export const MorphDetailContext = createContext<ReadonlyMap<Key, MorphSize> | null>(null)
 
-interface LayerState extends LayerMeasurement {
+interface LayerState extends LayerMeasurement, SampleLayer {
+  id: number
   key: Key
-  detailPromise?: Promise<number | undefined>
+  startExit?: StartExit
 }
 
 function resolveMorphKey(children: ReactNode, morphKey?: Key): Key {
@@ -75,11 +75,6 @@ function resolveMorphKey(children: ReactNode, morphKey?: Key): Key {
     return children.key
   }
   return '__default__'
-}
-
-function getDetailSize(layer: LayerState, size: MorphSize) {
-  if (size.detailSize !== undefined) return Promise.resolve(size.detailSize)
-  return layer.detailPromise ?? sampleDetailSize(layer.node, layer.size)
 }
 
 export default function Taffine({
@@ -106,141 +101,156 @@ export default function Taffine({
     setLayerIdentity({ id: layerIdentity.id + 1, key: resolvedKey })
   }
 
-  const [hasMeasured, setHasMeasured] = useState(false)
+  const [ready, setReady] = useState<{ id: number; as: typeof as; details?: Details } | null>(null)
+  const hasMeasured = ready !== null
   const [horizontal] = useState(createDimension)
   const [vertical] = useState(createDimension)
   const width = horizontal.value
   const height = vertical.value
 
-  const activeLayerIdRef = useRef(-1)
   const morphingRef = useRef(false)
-  const pendingExitsRef = useRef<StartExit[]>([])
-  const lastTransitionRef = useRef<MorphTransition | null>(null)
+  const morphingCallback = useRef(onMorphingChange)
+  useLayoutEffect(() => {
+    morphingCallback.current = onMorphingChange
+  })
+  // The requested layer stays transparent until it can replace the visible one.
+  const targetRef = useRef<LayerState | null>(null)
   const activeLayerRef = useRef<LayerState | null>(null)
 
   function setMorphing(next: boolean) {
     if (morphingRef.current === next) return
     morphingRef.current = next
-    onMorphingChange?.(next)
+    morphingCallback.current?.(next)
   }
 
-  function sizeWithPrecomputedDetail({ key, size }: LayerState) {
+  function precomputedDetail({ key, size }: LayerState) {
     const precomputed = precomputedDetails?.get(key)
     if (
       !precomputed ||
       Math.abs(precomputed.width - size.width) > 0.01 ||
       Math.abs(precomputed.height - size.height) > 0.01
     ) {
-      return size
+      return
     }
-    return { ...size, detailSize: precomputed.detailSize }
+    return precomputed.detailSize
   }
 
-  function applyBlur(
-    exitingLayer: LayerState,
-    enteringLayer: LayerState,
-    transition: MorphTransition,
-  ) {
-    exitingLayer.maxBlurRadius.set(transition.exit.maxBlurPx)
-    enteringLayer.maxBlurRadius.set(transition.enter.maxBlurPx)
+  const sampling = !reducedMotion && blur > 0
 
-    const { from, to } = transition
-    const needsRefinement =
-      blur > 0 && (from.detailSize === undefined || to.detailSize === undefined)
-    if (!needsRefinement) return
-
-    const exitDetail = getDetailSize(exitingLayer, from)
-    const enterDetail = getDetailSize(enteringLayer, to)
-    enteringLayer.detailPromise = enterDetail
-
-    return refineMorphBlur(transition, exitDetail, enterDetail).then(refinedTransition => {
-      // Preserve the original object on stale captures: consumers compare by identity.
-      if (
-        activeLayerRef.current !== enteringLayer ||
-        enteringLayer.detailPromise !== enterDetail ||
-        !enteringLayer.node.isConnected ||
-        !morphingRef.current
-      ) {
-        return transition
-      }
-
-      enteringLayer.size = refinedTransition.to
-      if (refinedTransition.to.detailSize === undefined) enteringLayer.detailPromise = undefined
-      exitingLayer.maxBlurRadius.set(refinedTransition.exit.maxBlurPx)
-      enteringLayer.maxBlurRadius.set(refinedTransition.enter.maxBlurPx)
-      return refinedTransition
-    })
+  function onMeasure(id: number, measurement: LayerMeasurement) {
+    if (targetRef.current?.node === measurement.node) return
+    targetRef.current = { ...measurement, id, key: resolvedKey }
   }
 
-  function onMeasure(layerId: number, measurement: LayerMeasurement) {
-    if (activeLayerIdRef.current === layerId) return lastTransitionRef.current
-
-    const enteringLayer: LayerState = { ...measurement, key: resolvedKey }
-    const exitingLayer = activeLayerRef.current
-    activeLayerRef.current = enteringLayer
-    activeLayerIdRef.current = layerId
-    const { width: nextWidth, height: nextHeight } = enteringLayer.size
-
-    if (!exitingLayer) {
-      horizontal.moveTo(nextWidth)
-      vertical.moveTo(nextHeight)
-      setHasMeasured(true)
-      return null
+  function onRequestExit(id: number, startExit: StartExit) {
+    const active = activeLayerRef.current
+    if (active?.id === id) {
+      active.startExit = startExit
+    } else {
+      // An unseen target needs no fade. Let AnimatePresence register its
+      // departure in the parent layout effect before releasing it.
+      queueMicrotask(() => startExit(null))
     }
+  }
 
-    // A reversal starts at the current footprint, not the previous target size.
+  function onResize(id: number, size: MorphSize) {
+    const active = activeLayerRef.current
+    const layer = active?.id === id ? active : targetRef.current
+    if (!layer || layer.id !== id) return
+    layer.size = { ...size, fontSize: layer.size.fontSize }
+    if (layer.invalidate) layer.invalidate()
+    else layer.sample = undefined
+    if (layer === active) {
+      horizontal.resize(size.width)
+      vertical.resize(size.height)
+    }
+  }
+
+  function startMorph(exiting: LayerState, entering: LayerState, details?: Details) {
+    // Read the spring at handoff, not before sampling: a previous morph
+    // may have continued moving during the wait.
+    const to = { ...entering.size, detailSize: details?.to }
     const from = {
-      ...sizeWithPrecomputedDetail(exitingLayer),
-      width: width.get() || nextWidth,
-      height: height.get() || nextHeight,
+      ...exiting.size,
+      width: width.get() || to.width,
+      height: height.get() || to.height,
+      detailSize: details?.from,
     }
-    const to = sizeWithPrecomputedDetail(enteringLayer)
     const transition = resolveMorphTransition({ from, to, elasticity, duration, blur })
-    lastTransitionRef.current = transition
-    setMorphing(!reducedMotion)
-
     const velocity = {
-      width: from.width === nextWidth ? 0 : width.getVelocity(),
-      height: from.height === nextHeight ? 0 : height.getVelocity(),
+      width: from.width === to.width ? 0 : width.getVelocity(),
+      height: from.height === to.height ? 0 : height.getVelocity(),
     }
     const velocityScale = resolveMorphVelocityScale(transition, velocity)
-    const spring = reducedMotion ? undefined : transition.spring
-    horizontal.moveTo(nextWidth, spring, velocity.width * velocityScale)
-    vertical.moveTo(nextHeight, spring, velocity.height * velocityScale)
 
-    if (!reducedMotion) {
-      const refinement = applyBlur(exitingLayer, enteringLayer, transition)
-      onMorphStart?.(transition, refinement)
-    }
-    return transition
+    activeLayerRef.current = entering
+    exiting.maxBlurRadius.set(transition.exit.maxBlurPx)
+    entering.maxBlurRadius.set(transition.enter.maxBlurPx)
+    setMorphing(true)
+    horizontal.moveTo(to.width, transition.spring, velocity.width * velocityScale)
+    vertical.moveTo(to.height, transition.spring, velocity.height * velocityScale)
+    exiting.startExit?.(transition)
+    void animate(entering.opacity, 1, transition.enter.fade).then(() => {
+      if (activeLayerRef.current === entering && entering.node.isConnected) setMorphing(false)
+    })
+    onMorphStart?.(transition)
   }
 
-  function onEnterComplete(layerId: number) {
-    if (layerId === activeLayerIdRef.current) setMorphing(false)
-  }
-
-  function onResize(layerId: number, size: MorphSize) {
-    if (layerId !== activeLayerIdRef.current) return
-    const layer = activeLayerRef.current
-    if (layer) {
-      layer.size = { ...size, fontSize: layer.size.fontSize }
-      layer.detailPromise = undefined
-    }
-    horizontal.resize(size.width)
-    vertical.resize(size.height)
-  }
-
-  function onRequestExit(startExit: StartExit) {
-    pendingExitsRef.current.push(startExit)
-  }
-
-  // Exits need the timing computed by the incoming layer's layout effect.
+  // Child layout effects register both the target and the outgoing layer first.
   useLayoutEffect(() => {
-    if (pendingExitsRef.current.length === 0) return
-    for (const startExit of pendingExitsRef.current.splice(0)) {
-      startExit(lastTransitionRef.current)
+    const target = targetRef.current
+    if (!target || target.id !== layerIdentity.id) return
+    const active = activeLayerRef.current
+    // Changing the root tag remounts the subtree. There is no old layer to fade.
+    const instant = !active?.node.isConnected || reducedMotion
+    if (instant) {
+      activeLayerRef.current = target
+      horizontal.moveTo(target.size.width)
+      vertical.moveTo(target.size.height)
+      target.opacity.jump(1)
+      setReady({ id: target.id, as })
+      setMorphing(false)
     }
-  }, [layerIdentity.id])
+
+    if (!sampling) {
+      target.sample = undefined
+      if (!instant && active !== target) setReady({ id: target.id, as })
+      return
+    }
+
+    const to = precomputedDetail(target)
+    const prewarm = target === activeLayerRef.current && to === undefined
+    const stopWatching = watchDetail(target, prewarm ? 'idle' : 'entering')
+    if (instant || active === target) return stopWatching
+
+    const cancel = prepareDetails(active, target, precomputedDetail(active), to, details => {
+      setReady({ id: target.id, as, details })
+    })
+    return () => {
+      cancel?.()
+      stopWatching()
+    }
+    // Parent renders must not restart the deadline for the same switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layerIdentity.id, as, sampling, reducedMotion])
+
+  // The old artwork can still change without resizing while its replacement loads.
+  useLayoutEffect(() => {
+    const active = activeLayerRef.current
+    if (sampling && active && active !== targetRef.current && ready?.id !== layerIdentity.id) {
+      return watchDetail(active, 'exiting')
+    }
+  }, [layerIdentity.id, as, sampling, ready])
+
+  // Commit interactivity first so callbacks can focus the incoming content.
+  // This render also supplies the latest motion options and callbacks.
+  useLayoutEffect(() => {
+    const target = targetRef.current
+    const active = activeLayerRef.current
+    if (active && target && active !== target && ready?.id === target.id) {
+      startMorph(active, target, ready.details)
+    }
+  })
 
   useEffect(
     () => () => {
@@ -256,13 +266,12 @@ export default function Taffine({
       key={layerIdentity.id}
       layerId={layerIdentity.id}
       as={as}
-      isInitial={layerIdentity.id === 0}
+      ready={!ready || ready.as !== as || ready.id === layerIdentity.id || reducedMotion}
       positioned={hasMeasured}
       width={width}
       height={height}
       reducedMotion={reducedMotion}
       onMeasure={onMeasure}
-      onEnterComplete={onEnterComplete}
       onResize={onResize}
       onRequestExit={onRequestExit}
     >

@@ -161,11 +161,11 @@ export function ColorControl({
     content: (
       <>
         <h3>
-          <code>onMorphStart(transition, refinement)</code>
+          <code>onMorphStart(transition)</code>
         </h3>
         <p>
-          Fires for each animated change, including interruptions. The optional promise resolves
-          with updated blur, or the original transition if the sample is stale.
+          Fires when the spring and fades start, with final blur values. If the key changes while
+          sampling, only the latest switch starts.
         </p>
         <h3>
           <code>onMorphingChange(morphing)</code>
@@ -321,8 +321,9 @@ const nextVelocity = {
         </p>
         <h3>Under the hood</h3>
         <p>
-          Motion powers the spring. SnapDOM helps estimate the scale of the details that blur should
-          preserve.
+          Motion powers the spring. Taffine uses SnapDOM to sample the current content during idle
+          time. On a switch it waits up to 500 ms for both samples. If sampling fails or times out,
+          it uses estimated blur for the entire animation.
         </p>
       </>
     ),

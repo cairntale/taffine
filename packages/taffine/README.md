@@ -48,13 +48,13 @@ If you use a React `key` instead of `morphKey`, put it on the child. Changing th
 | `duration`   | `0.35`  | Base response time in seconds. Larger changes take longer. Zero or negative values restore the default. |
 | `blur`       | `0.35`  | Scales blur relative to visual detail, not pixels. Set to `0` to skip both blur and pixel sampling.     |
 
-Taffine starts with a blur estimate and loads SnapDOM on demand to refine it. If sampling fails, the animation continues with the estimate.
+With blur enabled, Taffine samples the current content during idle time. When the key changes, it reuses that sample and waits up to 500 ms for both layers’ details before starting the spring and fades together. If sampling fails or times out, both layers use an estimate for the entire transition.
 
 ### Interruptions and callbacks
 
 If the label changes mid-stretch, Taffine starts from the current size and carries over as much velocity as the next transition allows.
 
-- `onMorphStart(transition, refinement)` runs for every animated switch, including interruptions. The optional `refinement` promise resolves to a transition with updated blur, or the original transition if the sample is stale.
+- `onMorphStart(transition)` runs when an animation starts, with final blur values. If the key changes again while sampling, only the latest switch starts. There is no follow-up refinement promise.
 - `onMorphingChange(morphing)` reports state changes. It emits `true` once, even if another switch interrupts the fade, then `false` when the active layer finishes fading in. The spring may still be moving.
 
 Neither callback fires on initial mount. With reduced motion enabled, Taffine switches instantly and skips both callbacks. Outgoing layers are inert.
