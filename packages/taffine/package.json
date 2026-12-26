@@ -1,6 +1,6 @@
 {
   "name": "taffine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A little sugar, a lot of math. Elastic UI transitions for React.",
   "license": "MIT",
   "author": "Cairntale LLC",
