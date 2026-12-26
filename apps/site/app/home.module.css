@@ -528,10 +528,11 @@ button:active .duplicate {
     font-size: clamp(16px, 5vw, 25px);
   }
   .candy img {
-    transform: rotate(-36deg) scale(1.1);
     max-width: 220px;
-    left: 50%;
-    translate: -50% 0;
+    /* Leave room for the wrapper tips after rotation. */
+    height: 84%;
+    margin: auto;
+    transform: rotate(-36deg);
   }
   .poster :global(.word) {
     inset: 12px 13px;
