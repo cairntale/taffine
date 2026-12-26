@@ -48,7 +48,7 @@ If you use a React `key` instead of `morphKey`, put it on the child. Changing th
 | `duration`   | `0.35`  | Base response time in seconds. Larger changes take longer. Zero or negative values restore the default. |
 | `blur`       | `0.35`  | Scales blur relative to visual detail, not pixels. Set to `0` to skip both blur and pixel sampling.     |
 
-With blur enabled, Taffine samples the current content during idle time. When the key changes, it reuses that sample and waits up to 500 ms for both layers’ details before starting the spring and fades together. If sampling fails or times out, both layers use an estimate for the entire transition.
+With blur enabled, Taffine pre-samples the current content if the browser supports `requestIdleCallback`. When the key changes, it reuses valid samples and collects any missing ones on demand. It waits up to 500 ms before starting the spring and fades together. If sampling fails or times out, both layers use an estimate for the entire transition.
 
 ### Interruptions and callbacks
 

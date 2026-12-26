@@ -1,43 +1,22 @@
-import { sampleDetailSize } from './raster'
-import type { MorphSize } from './transition'
+import { capture, timeoutMs, whenIdle, type SampleLayer } from './sampleQueue'
 
-const timeoutMs = 500
-
-export interface SampleLayer {
-  node: HTMLElement
-  size: MorphSize
-  sample?: Promise<number | undefined>
-  invalidate?: () => void
-}
-
-function capture(layer: SampleLayer) {
-  return (layer.sample ??= sampleDetailSize(layer.node, layer.size))
-}
+export type { SampleLayer }
 
 // Only the mounted content is speculative. A switch can join an in-flight
 // capture immediately, without waiting for an idle callback to run.
 export function watchDetail(layer: SampleLayer, mode: 'idle' | 'entering' | 'exiting') {
   const { node } = layer
+  const canPrewarm = mode !== 'exiting' && typeof requestIdleCallback === 'function'
   let cancelIdle: (() => void) | undefined
   let settle: ReturnType<typeof setTimeout> | undefined
 
   function schedule() {
     if (cancelIdle || layer.sample) return
-    const run = () => {
+    cancelIdle = whenIdle(() => {
       cancelIdle = undefined
       if (!node.isConnected || layer.size.width <= 0 || layer.size.height <= 0) return
-      const sample = capture(layer)
-      void sample.then(value => {
-        if (value === undefined && layer.sample === sample) layer.sample = undefined
-      })
-    }
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(run)
-      cancelIdle = () => cancelIdleCallback(id)
-    } else {
-      const id = setTimeout(run, 0)
-      cancelIdle = () => clearTimeout(id)
-    }
+      void capture(layer)
+    })
   }
 
   function invalidate() {
@@ -47,7 +26,7 @@ export function watchDetail(layer: SampleLayer, mode: 'idle' | 'entering' | 'exi
     cancelIdle = undefined
     clearTimeout(settle)
     // Only prepareDetails may retry an outgoing sample, within its deadline.
-    if (mode !== 'exiting') settle = setTimeout(schedule, 100)
+    if (canPrewarm) settle = setTimeout(schedule, 100)
   }
 
   layer.invalidate = invalidate
@@ -55,7 +34,7 @@ export function watchDetail(layer: SampleLayer, mode: 'idle' | 'entering' | 'exi
   observer.observe(node, { childList: true, characterData: true, attributes: true, subtree: true })
   node.addEventListener('load', invalidate, true)
   document.fonts?.addEventListener('loadingdone', invalidate)
-  if (mode === 'idle') schedule()
+  if (canPrewarm && mode === 'idle') schedule()
 
   return () => {
     clearTimeout(settle)
@@ -92,27 +71,27 @@ export function prepareDetails(
   }
 
   const deadline = performance.now() + timeoutMs
-  let pending = true
+  const controller = new AbortController()
+  const { signal } = controller
   const timer = setTimeout(() => finish(), timeoutMs)
 
   function cancel() {
-    pending = false
+    controller.abort()
     clearTimeout(timer)
   }
 
   function finish(details?: Details) {
-    if (!pending) return
+    if (signal.aborted) return
     cancel()
-    if (!details) entering.sample = undefined
     start(details)
   }
 
   function sample(retry: boolean) {
-    const a = from ?? capture(exiting)
-    const b = to ?? capture(entering)
+    const a = from ?? capture(exiting, signal, deadline)
+    const b = to ?? capture(entering, signal, deadline)
     void Promise.all([requireDetail(a), requireDetail(b)]).then(
       ([oldDetail, newDetail]) => {
-        if (!pending) return
+        if (signal.aborted) return
         if (performance.now() >= deadline) {
           finish()
           return

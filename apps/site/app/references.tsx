@@ -321,9 +321,10 @@ const nextVelocity = {
         </p>
         <h3>Under the hood</h3>
         <p>
-          Motion powers the spring. Taffine uses SnapDOM to sample the current content during idle
-          time. On a switch it waits up to 500 ms for both samples. If sampling fails or times out,
-          it uses estimated blur for the entire animation.
+          Motion powers the spring. Taffine uses SnapDOM to sample content on demand and pre-samples
+          during idle time if the browser supports <code>requestIdleCallback</code>. On a switch it
+          waits up to 500 ms for both samples. If sampling fails or times out, it uses estimated
+          blur for the entire animation.
         </p>
       </>
     ),

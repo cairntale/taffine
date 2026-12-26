@@ -36,13 +36,13 @@ function stubObservers() {
 }
 
 it('joins idle work and starts only when both details are ready', async () => {
-  stubObservers()
+  const frame = idleFrames()
   const old = layer()
   const pending = Promise.withResolvers<number>()
   capture.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(7)
   const stop = watchDetail(old, 'idle')
   expect(capture).not.toHaveBeenCalled()
-  await vi.advanceTimersByTimeAsync(0)
+  frame(8)
   expect(capture).toHaveBeenCalledWith(old.node, old.size)
   stop()
 
@@ -89,7 +89,7 @@ it('retries only invalidated content within the original deadline', async () => 
 })
 
 it('resamples changed outgoing artwork without scheduling extra idle work', async () => {
-  stubObservers()
+  idleFrames()
   const old = layer()
   old.sample = Promise.resolve(2)
   const stop = watchDetail(old, 'exiting')
@@ -97,7 +97,9 @@ it('resamples changed outgoing artwork without scheduling extra idle work', asyn
   capture.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(5)
   const start = vi.fn()
   prepareDetails(old, layer(), undefined, undefined, start)
+  const timers = vi.getTimerCount()
   old.node.dispatchEvent(new Event('load'))
+  expect(vi.getTimerCount()).toBe(timers)
   await vi.advanceTimersByTimeAsync(200)
   expect(capture).toHaveBeenCalledTimes(1)
   pending.resolve(7)
@@ -118,8 +120,9 @@ it.each(['old', 'new'])('falls back immediately if the %s capture fails first', 
   prepareDetails(layer(), layer(), undefined, undefined, start)
   await vi.advanceTimersByTimeAsync(0)
   expect(start).toHaveBeenCalledExactlyOnceWith(undefined)
-  expect(vi.getTimerCount()).toBe(0)
   pending.resolve(7)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(vi.getTimerCount()).toBe(0)
   await vi.advanceTimersByTimeAsync(500)
   expect(start).toHaveBeenCalledTimes(1)
 })
@@ -129,6 +132,7 @@ it('does not start a superseded transition', async () => {
   const start = vi.fn()
   const cancel = prepareDetails(layer(), layer(), 3, undefined, start)
   cancel?.()
+  await vi.advanceTimersByTimeAsync(0)
   expect(vi.getTimerCount()).toBe(0)
   await vi.advanceTimersByTimeAsync(500)
   expect(start).not.toHaveBeenCalled()
@@ -140,4 +144,127 @@ it('starts synchronously with two precomputed details', () => {
   expect(start).toHaveBeenCalledExactlyOnceWith({ from: 3, to: 7 })
   expect(capture).not.toHaveBeenCalled()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+function idleFrames() {
+  stubObservers()
+  let next: IdleRequestCallback | undefined
+  vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) => {
+    expect(next).toBeUndefined()
+    next = callback
+    return 1
+  })
+  vi.stubGlobal('cancelIdleCallback', () => {
+    next = undefined
+  })
+  return (budget: number) => {
+    const callback = next
+    next = undefined
+    expect(callback).toBeDefined()
+    callback?.({ didTimeout: false, timeRemaining: () => budget })
+  }
+}
+
+it('requires fresh idle budget for each capture across instances', async () => {
+  const frame = idleFrames()
+  const pending = Promise.withResolvers<number>()
+  capture.mockReturnValueOnce(pending.promise).mockResolvedValue(2)
+  const first = layer()
+  const second = layer()
+  const stop = [first, second, layer()].map(item => watchDetail(item, 'idle'))
+  frame(1)
+  expect(capture).not.toHaveBeenCalled()
+  frame(8)
+  expect(capture).toHaveBeenCalledExactlyOnceWith(first.node, first.size)
+  stop[2]()
+  pending.resolve(1)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(capture).toHaveBeenCalledTimes(1)
+  frame(8)
+  expect(capture).toHaveBeenLastCalledWith(second.node, second.size)
+  await vi.advanceTimersByTimeAsync(0)
+  stop[0]()
+  stop[1]()
+})
+
+it('promotes a waiting layer and serves switches before more idle work', async () => {
+  const frame = idleFrames()
+  const old = layer()
+  const background = layer()
+  const stop = watchDetail(background, 'idle')
+  const leave = watchDetail(old, 'idle')
+  const pending = Promise.withResolvers<number>()
+  capture.mockReturnValueOnce(pending.promise).mockResolvedValue(3)
+  leave()
+  const start = vi.fn()
+  prepareDetails(old, layer(), undefined, undefined, start)
+  expect(capture).toHaveBeenCalledTimes(2)
+  expect(capture).toHaveBeenNthCalledWith(1, old.node, old.size)
+  pending.resolve(2)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(start).toHaveBeenCalledExactlyOnceWith({ from: 2, to: 3 })
+  frame(8)
+  expect(capture).toHaveBeenCalledTimes(3)
+  expect(capture).toHaveBeenLastCalledWith(background.node, background.size)
+  await vi.advanceTimersByTimeAsync(0)
+  stop()
+})
+
+it('limits concurrent captures and removes superseded queued work', async () => {
+  const first = Promise.withResolvers<number>()
+  const second = Promise.withResolvers<number>()
+  capture
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise)
+    .mockResolvedValue(5)
+  prepareDetails(layer(), layer(), undefined, undefined, vi.fn())
+  const old = layer()
+  const cancelled = vi.fn()
+  const cancel = prepareDetails(old, layer(), undefined, undefined, cancelled)
+  cancel?.()
+  const start = vi.fn()
+  prepareDetails(old, layer(), undefined, undefined, start)
+  expect(capture).toHaveBeenCalledTimes(2)
+  first.resolve(3)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(capture).toHaveBeenCalledTimes(4)
+  expect(capture).toHaveBeenNthCalledWith(3, old.node, old.size)
+  expect(cancelled).not.toHaveBeenCalled()
+  expect(start).toHaveBeenCalledExactlyOnceWith({ from: 5, to: 5 })
+  second.resolve(4)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('counts queue time toward the deadline and recovers from stalled captures', async () => {
+  capture.mockReturnValue(new Promise(() => {}))
+  prepareDetails(layer(), layer(), undefined, undefined, vi.fn())
+  const start = vi.fn()
+  prepareDetails(layer(), layer(), undefined, undefined, start)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(start).toHaveBeenCalledExactlyOnceWith(undefined)
+  expect(capture).toHaveBeenCalledTimes(2)
+  capture.mockResolvedValue(3)
+  const next = vi.fn()
+  prepareDetails(layer(), layer(), undefined, undefined, next)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(next).toHaveBeenCalledExactlyOnceWith({ from: 3, to: 3 })
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('samples only on demand without requestIdleCallback', async () => {
+  stubObservers()
+  const old = layer()
+  const stop = watchDetail(old, 'idle')
+  old.node.dispatchEvent(new Event('load'))
+  expect(vi.getTimerCount()).toBe(0)
+  expect(capture).not.toHaveBeenCalled()
+  stop()
+
+  capture.mockResolvedValueOnce(3).mockResolvedValueOnce(7)
+  const start = vi.fn()
+  prepareDetails(old, layer(), undefined, undefined, start)
+  expect(capture).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(start).toHaveBeenCalledExactlyOnceWith({ from: 3, to: 7 })
 })
