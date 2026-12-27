@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation } from 'react-router'
+import { joinURL, parseQuery, withQuery } from 'ufo'
 import { motion } from 'motion/react'
 import Taffine from 'taffine'
 import { defaultMorphOptions, resolveMorphTransition } from 'taffine/headless'
@@ -305,7 +306,7 @@ function CopyButton({ value, link = false }: { value: string; link?: boolean }) 
 
 export default function Playground() {
   const { settings, setSettings } = useSite()
-  const [query] = useSearchParams()
+  const { search } = useLocation()
   const [scene, select] = useState<Scene>('parcel')
   const [tab, setTab] = useState('Motion')
   const code = snippet(scene, settings)
@@ -313,12 +314,18 @@ export default function Playground() {
   const atDefaults = knobs.every(k => settings[k] === defaultMorphOptions[k])
   // Static HTML always starts in the parcel scene. Shared links take effect after hydration.
   useEffect(() => {
-    const target = scenes.find(k => k === query.get('example'))
+    const query = parseQuery(search)
+    // Shared links use the first value when a key occurs more than once.
+    const first = (key: string) => {
+      const value = query[key]
+      return Array.isArray(value) ? value[0] : value
+    }
+    const target = scenes.find(k => k === first('example'))
     if (target) select(target)
     setSettings(prev => {
       const next = { ...prev }
       for (const k of knobs) {
-        const raw = query.get(k)
+        const raw = first(k)
         if (!raw?.trim()) continue
         const value = Number(raw)
         if (value >= minimum(k) && value <= 1) {
@@ -327,13 +334,16 @@ export default function Playground() {
       }
       return next
     })
-  }, [query, setSettings])
-  const params = new URLSearchParams({ example: scene })
-  for (const k of knobs) params.set(k, String(settings[k]))
+  }, [search, setSettings])
   const share =
     typeof window === 'undefined'
       ? ''
-      : new URL('/playground?' + params, window.location.origin).href
+      : withQuery(joinURL(window.location.origin, 'playground'), {
+          example: scene,
+          elasticity: settings.elasticity,
+          duration: settings.duration,
+          blur: settings.blur,
+        })
   return (
     <div className={s.studio}>
       <h1 className="sr">Taffine Playground</h1>

@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { renderToString } from 'react-dom/server'
 import Taffine from 'taffine'
 import { expect, it } from 'vitest'
 
 it('keeps the client boundary on the React entry only', () => {
   const directive = /^['"]use client['"]/
-  expect(readFileSync(new URL('../dist/index.js', import.meta.url), 'utf8')).toMatch(directive)
-  expect(readFileSync(new URL('../dist/headless.js', import.meta.url), 'utf8')).not.toMatch(
-    directive,
-  )
+  const dist = join(import.meta.dirname, '../dist')
+  expect(readFileSync(join(dist, 'index.js'), 'utf8')).toMatch(directive)
+  expect(readFileSync(join(dist, 'headless.js'), 'utf8')).not.toMatch(directive)
 })
 
 it('renders a single layout stylesheet for multiple instances before hydration', () => {

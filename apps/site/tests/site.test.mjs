@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { joinURL, parseURL, withHttps } from 'ufo'
+
+const client = join(import.meta.dirname, '../dist/client')
 
 const routes = [
   [
@@ -44,11 +48,7 @@ const routes = [
 
 for (const [route, title, content] of routes) {
   test(route + ' has distinct, usable HTML before hydration', async () => {
-    const path = route === '/' ? '' : route
-    const html = await readFile(
-      new URL('../dist/client' + path + '/index.html', import.meta.url),
-      'utf8',
-    )
+    const html = await readFile(join(client, route, 'index.html'), 'utf8')
     const page = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
     if (route === '/') {
       const demo = page.match(/<button\b[^>]*data-view="swatches"[^>]*>[\s\S]*?<\/button>/)?.[0]
@@ -67,7 +67,27 @@ for (const [route, title, content] of routes) {
     assert.match(page, /<meta name="description" content="[^"]+"/)
     const canonical = page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
     assert.ok(canonical)
-    assert.equal(new URL(canonical, 'https://example.org').pathname, route)
+    const { protocol, host, pathname } = parseURL(canonical)
+    assert.equal(protocol, 'https:')
+    assert.ok(host)
+    assert.equal(pathname, route)
+    const meta = Object.fromEntries(
+      Array.from(page.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)"/g), m => [
+        m[1],
+        m[2],
+      ]),
+    )
+    for (const prefix of ['og', 'twitter']) {
+      assert.equal(meta[prefix + ':title'], title)
+      assert.equal(meta[prefix + ':description'], meta.description)
+      assert.equal(meta[prefix + ':image'], joinURL(withHttps(host), 'og.png'))
+    }
+    assert.equal(meta['og:url'], canonical)
+    assert.equal(meta['og:video'], joinURL(withHttps(host), 'og.mp4'))
+    assert.equal(meta['twitter:card'], 'summary_large_image')
+    assert.equal(meta['twitter:site'], '@cairntale')
+    assert.doesNotMatch(page, /name="twitter:player/)
+    if (route !== '/playground') assert.ok(page.includes('href="https://x.com/cairntale"'))
     const nav = page.match(/<nav\b[^>]*\baria-label="Main"[^>]*>([\s\S]*?)<\/nav>/)?.[1]
     assert.ok(nav)
     const links = Array.from(nav.matchAll(/<a ([^>]+)>([^<]+)<\/a>/g))

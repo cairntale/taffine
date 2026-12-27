@@ -33,11 +33,9 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm dev
 ```
 
-Open the local URL printed by React Router. The [site](apps/site) includes the homepage, [Playground](apps/site/app/playground.tsx) at `/playground` and [References](apps/site/app/references.tsx) at `/references`.
+Open the URL printed by React Router. The [site](apps/site) has three pages: [Home](apps/site/app/home.tsx), [Playground](apps/site/app/playground.tsx) and [References](apps/site/app/references.tsx).
 
-In Playground, try **Headless** to see both dimensions move together. In **Parcel**, start with **Icon**, pick **Card**, then switch back to **Icon** before the spring settles. The site imports the built package. Turbo builds it before Vite starts, then tsdown watches for library changes.
-
-Set `VITE_SITE_URL` to the public origin before building to generate absolute metadata URLs and a sitemap. Deploy `apps/site/dist/client` on a static host that serves each route's own `index.html` and returns 404 for unknown paths.
+The site imports the built [Taffine package](packages/taffine). Turbo builds it before Vite starts, then tsdown watches for library changes.
 
 ## Checks
 

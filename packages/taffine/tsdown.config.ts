@@ -1,9 +1,9 @@
 import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { defineConfig } from 'tsdown'
 
-const stylesheetPath = fileURLToPath(new URL('./src/Taffine.css', import.meta.url))
+const stylesheetPath = join(import.meta.dirname, 'src/Taffine.css')
 
 export default defineConfig(options => ({
   entry: { index: './src/index.ts', headless: './src/headless.ts' },

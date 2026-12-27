@@ -3,26 +3,18 @@ import { Link, Links, NavLink, Outlet, Scripts, ScrollRestoration, useLocation }
 import { defaultMorphOptions } from 'taffine/headless'
 import ArrowUpRight from 'kubai-icons-react/line/icons/arrow-up-right'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
+import { joinURL, withoutTrailingSlash } from 'ufo'
 import { trailingIcon } from './icons'
+import { pages, siteOrigin } from './site'
 import './site.css'
 
 const year = new Date().getUTCFullYear()
 const copyrightYears = year > 2026 ? `2026–${year}` : '2026'
 
-const pages = {
-  '/': [
-    'Elastic UI transitions for React',
-    'A little sugar, a lot of math. Turn a swatch into a color picker or a button into a form. Taffine animates size and content together in React.',
-  ],
-  '/playground': [
-    'Playground',
-    'How much bounce is just right? Try it on a button, a form or a tracking card. Tune the motion, then copy the code.',
-  ],
-  '/references': [
-    'References',
-    'Start with the React component or build your own with the headless API. Explore props, callbacks and the math behind the motion.',
-  ],
-}
+const origin = siteOrigin(import.meta.env.VITE_SITE_URL)
+const image = joinURL(origin, 'og.png')
+const video = joinURL(origin, 'og.mp4')
+const imageAlt = 'Taffine: Elastic UI for React. A checkmark expands into a color picker.'
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -32,6 +24,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#191711" />
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <Links />
       </head>
       <body>
@@ -44,19 +37,39 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function Site() {
-  const path = useLocation().pathname.replace(/\/$/, '') || '/'
+  const path = withoutTrailingSlash(useLocation().pathname)
+  const canonical = joinURL(origin, path)
   const [name, description] = pages[path as keyof typeof pages] ?? ['Not found', 'Page not found.']
   const title = path === '/' ? 'Taffine · ' + name : name + ' · Taffine'
   const [settings, setSettings] = useState(defaultMorphOptions)
-  const origin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, '') ?? ''
   return (
     <>
       <title>{title}</title>
       <meta name="description" content={description} />
-      <link rel="canonical" href={origin + path} />
+      <link rel="canonical" href={canonical} />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content="Taffine" />
+      <meta property="og:locale" content="en_US" />
+      <meta property="og:url" content={canonical} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
-      <meta property="og:image" content={origin + '/kinetic-wrap.png'} />
+      <meta property="og:video" content={video} />
+      <meta property="og:video:secure_url" content={video} />
+      <meta property="og:video:type" content="video/mp4" />
+      <meta property="og:video:width" content="1200" />
+      <meta property="og:video:height" content="630" />
+      <meta property="og:image" content={image} />
+      <meta property="og:image:secure_url" content={image} />
+      <meta property="og:image:type" content="image/png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={imageAlt} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:site" content="@cairntale" />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={image} />
+      <meta name="twitter:image:alt" content={imageAlt} />
       <a href="#main" className="skip">
         Skip to content
       </a>
@@ -86,6 +99,10 @@ export default function Site() {
             <Link to="/references#origins">Origins</Link>
             <a href="https://github.com/cairntale/taffine">
               GitHub
+              <ArrowUpRight {...trailingIcon} />
+            </a>
+            <a href="https://x.com/cairntale" aria-label="Cairntale on X">
+              X
               <ArrowUpRight {...trailingIcon} />
             </a>
             <a href="https://cairntale.com/">

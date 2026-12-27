@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { withFragment } from 'ufo'
 import { Copy, Snippet } from './controls'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import ArrowUp from 'kubai-icons-react/line/icons/arrow-up'
@@ -365,7 +366,7 @@ function Contents({ active, close }: { active: string; close?: () => void }) {
           {matches[i - 1]?.group !== t.group && <strong data-group={t.group}>{t.group}</strong>}
           <a
             ref={t === best ? first : null}
-            href={'#' + t.id}
+            href={withFragment('', t.id)}
             onClick={close}
             aria-current={active === t.id ? 'location' : undefined}
           >

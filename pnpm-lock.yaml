@@ -221,6 +221,9 @@ importers:
       taffine:
         specifier: workspace:*
         version: link:../../packages/taffine
+      ufo:
+        specifier: ^1.6.4
+        version: 1.6.4
     devDependencies:
       '@react-router/dev':
         specifier: ^8.5.0
@@ -1501,6 +1504,9 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
+  ufo@1.6.4:
+    resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
+
   unconfig-core@7.5.0:
     resolution: {integrity: sha512-Su3FauozOGP44ZmKdHy2oE6LPjk51M/TRRjHv2HNCWiDvfvCoxC2lno6jevMA91MYAdCdwP05QnWdWpSbncX/w==}
 
@@ -2629,6 +2635,8 @@ snapshots:
       '@typescript/typescript-sunos-x64': 7.1.2
       '@typescript/typescript-win32-arm64': 7.1.2
       '@typescript/typescript-win32-x64': 7.1.2
+
+  ufo@1.6.4: {}
 
   unconfig-core@7.5.0:
     dependencies:
