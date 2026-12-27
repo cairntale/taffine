@@ -12,7 +12,7 @@ export interface MorphSize {
 
 export interface MorphOptions {
   /**
-   * Rebound strength relative to the destination size (0–1). Set to 0 for no rebound.
+   * Rebound strength relative to the destination size (0-1). Set to 0 for no rebound.
    * @default 0.15
    */
   elasticity?: number
@@ -187,7 +187,7 @@ function axisVelocityScale(
 }
 
 /**
- * Fraction of incoming velocity to retain when interrupting a morph (0–1).
+ * Fraction of incoming velocity to retain when interrupting a morph (0-1).
  * Pass signed width and height velocities in CSS px/s at `transition.from`.
  * Apply the same factor to both axes, or to the progress velocity if a single
  * progress value interpolates the two sizes linearly.

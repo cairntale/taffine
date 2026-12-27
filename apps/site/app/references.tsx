@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { withFragment } from 'ufo'
 import { Copy, Snippet } from './controls'
+import { kineticWrap } from './artwork'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import ArrowUp from 'kubai-icons-react/line/icons/arrow-up'
 import Search from 'kubai-icons-react/line/icons/search'
@@ -301,7 +302,7 @@ const nextVelocity = {
         <h3>It started in Chimeling.</h3>
         <p>Taffine grew out of LiquidMorph, a motion experiment built for Chimeling.</p>
         <p>
-          Apple’s Liquid Glass inspired how Taffine moves.{' '}
+          Apple's Liquid Glass inspired how Taffine moves.{' '}
           <a href="https://torph.lochie.me/" target="_blank" rel="noopener">
             Torph by Lochie
           </a>{' '}
@@ -399,7 +400,11 @@ export default function References() {
       <div className={s.title}>
         <h1>References</h1>
         <div>
-          <img src="/kinetic-wrap.png" alt="" />
+          <img
+            {...kineticWrap}
+            sizes="(max-width: 760px) 21vw, (max-width: 940px) 125px, 169px"
+            alt=""
+          />
         </div>
       </div>
       <div className={s.layout}>

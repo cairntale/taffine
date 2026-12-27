@@ -19,6 +19,7 @@ import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import ArrowDown from 'kubai-icons-react/line/icons/arrow-down'
 import Check from 'kubai-icons-react/line/icons/check'
 import { Instruments } from './instruments'
+import { kineticStripe, kineticWrap } from './artwork'
 import { ParcelView } from './parcel'
 import { icon, trailingIcon } from './icons'
 import styles from './home.module.css'
@@ -137,7 +138,12 @@ function Poster() {
       <div className={styles.lower}>
         <div className={styles.side}>
           <div className={styles.candy}>
-            <img src="/kinetic-wrap.png" alt="" fetchPriority="high" />
+            <img
+              {...kineticWrap}
+              sizes="(max-width: 760px) clamp(134px, 42vw, 210px), clamp(155px, 18vw, 254px)"
+              alt=""
+              fetchPriority="high"
+            />
             <PlayToggle playback={playback} target="poster" />
           </div>
           <Instruments running={running} />
@@ -250,7 +256,12 @@ function Compare() {
   return (
     <section className={styles.math} id="math">
       <div className={styles.intro}>
-        <img src="/kinetic-stripe.png" loading="lazy" alt="" />
+        <img
+          {...kineticStripe}
+          sizes="auto, (max-width: 760px) min(21vw, 90px), (max-width: 940px) 100px, 165px"
+          loading="lazy"
+          alt=""
+        />
         <h2>
           A little sugar,
           <br />

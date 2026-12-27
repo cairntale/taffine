@@ -1,11 +1,13 @@
 import { reactRouter } from '@react-router/dev/vite'
 import { defineConfig } from 'vite'
+import { imagetools } from 'vite-imagetools'
 import { joinURL, parsePath, stringifyParsedURL, withoutTrailingSlash } from 'ufo'
 
 export default defineConfig(({ isPreview }) => ({
   appType: isPreview ? 'mpa' : undefined,
   plugins: [
     reactRouter(),
+    imagetools(),
     {
       name: 'prerendered-directory-index',
       configurePreviewServer(server) {

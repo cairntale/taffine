@@ -1,8 +1,12 @@
+![Taffine stretches a control to fit its contents.](https://github.com/cairntale/taffine/raw/refs/heads/main/assets/readme-banner.svg)
+
 # Taffine
 
 **A little sugar, a lot of math.** Elastic UI transitions for React.
 
-A button stretches from **Save** to **Saving changes…** and springs back again. Taffine measures both labels, so you never have to guess how wide “Saving changes…” is in German.
+[Website](https://taffine.cairntale.com/) · [Playground](https://taffine.cairntale.com/playground) · [API reference](https://taffine.cairntale.com/references)
+
+A button stretches from **Save** to **Saving changes…** and springs back again. Taffine measures both labels, so you never have to guess how wide "Saving changes…" is in German.
 
 ```sh
 npm install taffine motion
@@ -28,7 +32,7 @@ export function SaveButton({ saving }: { saving: boolean }) {
 
 ### What triggers a morph?
 
-Strings, numbers and booleans use their string value as the key. A single keyed React element uses its React key. Other children share one key, so changing text inside an unkeyed element won’t trigger a morph.
+Strings, numbers and booleans use their string value as the key. A single keyed React element uses its React key. Other children share one key, so changing text inside an unkeyed element won't trigger a morph.
 
 Set `morphKey` to choose exactly when to animate. For example, morph when a form opens or closes, not on every keystroke:
 
@@ -47,6 +51,8 @@ If you use a React `key` instead of `morphKey`, put it on the child. Changing th
 | `elasticity` | `0.15`  | Controls rebound relative to the target size, from `0` to `1`. Set to `0` for no bounce.                |
 | `duration`   | `0.35`  | Base response time in seconds. Larger changes take longer. Zero or negative values restore the default. |
 | `blur`       | `0.35`  | Scales blur relative to visual detail, not pixels. Set to `0` to skip both blur and pixel sampling.     |
+
+Adjust the sliders in the [Playground](https://taffine.cairntale.com/playground), then copy the JSX into your component.
 
 With blur enabled, Taffine pre-samples the current content if the browser supports `requestIdleCallback`. When the key changes, it reuses valid samples and collects any missing ones on demand. It waits up to 500 ms before starting the spring and fades together. If sampling fails or times out, both layers use an estimate for the entire transition.
 
@@ -81,14 +87,14 @@ const transition = resolveMorphTransition({
 })
 ```
 
-Use `transition.spring` for both width and height. Animate the outgoing layer’s opacity from `1` to `0` with `transition.exit.fade` and the incoming layer’s opacity from `0` to `1` with `transition.enter.fade`.
+Use `transition.spring` for both width and height. Animate the outgoing layer's opacity from `1` to `0` with `transition.exit.fade` and the incoming layer's opacity from `0` to `1` with `transition.enter.fade`.
 
 ### Carrying velocity across a switch
 
-Use the current dimensions as `from`, not the previous target. Pass the new transition and the signed width and height velocities in CSS pixels per second to `resolveMorphVelocityScale(transition, velocity)`. Multiply both velocities by the returned factor before starting the next spring.
+Use the current dimensions as `from`, not the previous target. Pass the new transition and the signed width and height velocities in CSS pixels per second to [`resolveMorphVelocityScale(transition, velocity)`](https://taffine.cairntale.com/references#velocity). Multiply both velocities by the returned factor before starting the next spring.
 
 ### Calculating blur
 
-For each layer, the current blur radius in CSS pixels is `layer.maxBlurPx * (1 - opacity)`. The layer’s `blurSource` tells you whether blur is disabled (`off`), estimated (`fallback`), based on a supplied detail size (`detailSize`) or a blend of the two sources (`mixed`).
+For each layer, the current blur radius in CSS pixels is `layer.maxBlurPx * (1 - opacity)`. The layer's `blurSource` tells you whether blur is disabled (`off`), estimated (`fallback`), based on a supplied detail size (`detailSize`) or a blend of the two sources (`mixed`).
 
 Supply `detailSize` directly on `from` or `to`, or call `sampleDetailSize(element, size)` on a rendered element in the browser. Pass the two sample promises to `refineMorphBlur(transition, exitDetail, enterDetail)` to update blur without changing the spring or fade timing.

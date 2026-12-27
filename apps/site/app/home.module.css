@@ -351,6 +351,7 @@ button:active .duplicate {
 }
 .intro img {
   width: 165px;
+  height: auto;
   position: absolute;
   right: 12px;
   top: -20px;
