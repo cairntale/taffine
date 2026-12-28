@@ -140,16 +140,35 @@ export async function sampleDetailSize(root: HTMLElement, size: { width: number;
     )
     const { snapdom } = await import('@zumer/snapdom')
     if (!root.isConnected) return
-    const canvas = await snapdom.toCanvas(root, {
-      engine: 'svg',
-      embedFonts: 'auto',
-      dpr: 1,
+    const output = {
       width: Math.ceil(width * rasterScale),
       height: Math.ceil(height * rasterScale),
+    }
+    // Native capture scales the element's layout box. Keep SVG when a
+    // caller supplies a different size so the pixel budget still holds.
+    const layoutWidth = Math.round(width)
+    const layoutHeight = Math.round(height)
+    const useNative =
+      typeof CanvasRenderingContext2D !== 'undefined' &&
+      'drawElementImage' in CanvasRenderingContext2D.prototype &&
+      layoutWidth > 0 &&
+      layoutHeight > 0 &&
+      root.offsetWidth === layoutWidth &&
+      root.offsetHeight === layoutHeight
+    // Explicit dimensions at capture time force SVG. Apply them at export
+    // instead so both engines return the same rounded sampling grid.
+    const capture = await snapdom(root, {
+      engine: useNative ? 'html-in-canvas' : 'svg',
+      ...(useNative
+        ? { scale: Math.min(1, output.width / layoutWidth, output.height / layoutHeight) }
+        : output),
+      embedFonts: 'auto',
+      dpr: 1,
       plugins: [normalizeLayerClone],
       exclude: 'input, textarea, select, [contenteditable], iframe',
       placeholders: false,
     })
+    const canvas = await capture.toCanvas({ ...output, scale: 1 })
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const image = ctx.getImageData(0, 0, canvas.width, canvas.height)

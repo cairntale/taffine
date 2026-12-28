@@ -128,6 +128,9 @@ export default function MorphLayer({
 
   const Layer = as === 'div' ? motion.div : motion.span
   const Content = as
+  // Keep the hidden target untransformed for SnapDOM. At handoff, bind it
+  // to the live spring rather than the dimensions at the start of sampling.
+  const scaled = positioned && ready
 
   return (
     <Layer
@@ -135,14 +138,20 @@ export default function MorphLayer({
       data-positioned={positioned ? '' : undefined}
       aria-hidden={interactive ? undefined : true}
       inert={interactive ? undefined : true}
-      style={{ opacity, filter, pointerEvents: interactive ? undefined : 'none' }}
+      style={{
+        opacity,
+        filter,
+        // Keep the unscaled target out of ancestor scroll ranges until handoff.
+        overflow: positioned && !ready ? 'clip' : undefined,
+        pointerEvents: interactive ? undefined : 'none',
+      }}
     >
       {/* Apply blur after scaling so an uneven stretch cannot distort the blur kernel. */}
       <Layer
         style={{
           display: 'block',
-          scaleX: positioned ? scaleX : 1,
-          scaleY: positioned ? scaleY : 1,
+          scaleX: scaled ? scaleX : 1,
+          scaleY: scaled ? scaleY : 1,
           originX: 0,
           originY: 0,
         }}
