@@ -210,7 +210,7 @@
   border: 0;
   padding-bottom: 0;
 }
-.param code {
+.param > div > code {
   display: block;
 }
 .param .value {
