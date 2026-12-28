@@ -406,7 +406,7 @@ export default function Playground() {
           </div>
           <div className={s.source}>
             <Taffine as="div" morphKey={scene}>
-              <Code value={code} />
+              <Code value={code} animateNumbers />
             </Taffine>
           </div>
         </section>

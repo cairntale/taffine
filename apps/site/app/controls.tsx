@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type SetStateAction,
 } from 'react'
+import NumberFlow, { NumberFlowGroup } from '@number-flow/react'
 import Taffine from 'taffine'
 import { useOutletContext } from 'react-router'
 import Check from 'kubai-icons-react/line/icons/check'
@@ -171,27 +172,39 @@ export function Copy({
   )
 }
 
-export function Code({ value }: { value: string }) {
+type CodeProps = { value: string; animateNumbers?: boolean }
+
+export function Code({ value, animateNumbers }: CodeProps) {
+  const parts = value.split(/(Taffine|resolveMorphTransition|motion\.div|\b\d+(?:\.\d+)?\b)/)
+  const tokens = parts.map((part, i) => {
+    if (i % 2 === 0) return part
+    if (animateNumbers && /^\d/.test(part)) {
+      const minimumFractionDigits = part.split('.')[1]?.length ?? 0
+      return (
+        <b key={i}>
+          <NumberFlow value={Number(part)} locales="en-US" format={{ minimumFractionDigits }} />
+        </b>
+      )
+    }
+    return /^\d+$/.test(part) ? part : <b key={i}>{part}</b>
+  })
   return (
     <pre>
-      <code>
-        {value
-          .split(/(Taffine|resolveMorphTransition|motion\.div|\b\d+\.\d+\b)/)
-          .map((part, i) => (i % 2 === 0 ? part : <b key={i}>{part}</b>))}
-      </code>
+      <code>{animateNumbers ? <NumberFlowGroup>{tokens}</NumberFlowGroup> : tokens}</code>
     </pre>
   )
 }
 
-export function Snippet({ value }: { value: string }) {
+export function Snippet(props: CodeProps) {
   return (
     <div className="snip">
-      <Code value={value} />
-      <Copy value={value} />
+      <Code {...props} />
+      <Copy value={props.value} />
     </div>
   )
 }
 
+const sliderFormat = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 export const minimum = (key: Knob) => (key === 'duration' ? 0.1 : 0)
 export function Slider({
   name,
@@ -203,14 +216,14 @@ export function Slider({
   change: (value: number) => void
 }) {
   const min = minimum(name)
-  const formatted = value.toFixed(2) + (name === 'duration' ? ' s' : '')
+  const suffix = name === 'duration' ? ' s' : ''
   return (
     <label className="slider">
       <code>{name}</code>
       <input
         type="range"
         aria-label={name}
-        aria-valuetext={formatted}
+        aria-valuetext={value.toFixed(2) + suffix}
         style={{ '--fraction': (value - min) / (1 - min) } as CSSProperties}
         min={min}
         max={1}
@@ -218,7 +231,9 @@ export function Slider({
         value={value}
         onChange={e => change(e.currentTarget.valueAsNumber)}
       />
-      <output>{formatted}</output>
+      <output>
+        <NumberFlow value={value} locales="en-US" format={sliderFormat} suffix={suffix} />
+      </output>
     </label>
   )
 }

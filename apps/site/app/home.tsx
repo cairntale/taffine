@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import NumberFlow, { NumberFlowGroup } from '@number-flow/react'
 import { Link } from 'react-router'
 import Taffine from 'taffine'
 import { defaultMorphOptions, resolveMorphTransition } from 'taffine/headless'
@@ -192,6 +193,9 @@ const tips = {
   blur: 'Choose how soft the transition feels. Taffine goes easy on fine lines and gives bold shapes more blur.',
 }
 
+const reboundFormat = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
+const responseFormat = { useGrouping: false }
+
 function Sample({
   from,
   to,
@@ -233,10 +237,21 @@ function Sample({
       </button>
       <small>
         {tr && (
-          <>
-            Rebound <span className="data">{tr.overshootPx.x.toFixed(1)} px</span> · Response{' '}
-            <span className="data">{Math.round(tr.responseDuration * 1000)} ms</span>
-          </>
+          <NumberFlowGroup>
+            Rebound{' '}
+            <span className="data">
+              <NumberFlow value={tr.overshootPx.x} locales="en-US" format={reboundFormat} /> px
+            </span>{' '}
+            · Response{' '}
+            <span className="data">
+              <NumberFlow
+                value={Math.round(tr.responseDuration * 1000)}
+                locales="en-US"
+                format={responseFormat}
+              />{' '}
+              ms
+            </span>
+          </NumberFlowGroup>
         )}
       </small>
     </div>
@@ -309,6 +324,7 @@ function Compare() {
         </figure>
       </div>
       <Snippet
+        animateNumbers
         value={
           '<Taffine ' +
           knobs.map(k => k + '={' + settings[k] + '}').join(' ') +

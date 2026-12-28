@@ -11,6 +11,7 @@
     "preview": "vite preview --outDir dist/client"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "@react-router/node": "^8.5.0",
     "isbot": "^5.1.0",
     "kubai-icons-react": "^0.33.1",
