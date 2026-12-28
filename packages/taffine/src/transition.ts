@@ -4,9 +4,9 @@ import { spring } from 'motion'
 export interface MorphSize {
   width: number
   height: number
-  /** Used to estimate text blur when detail is unavailable. Omit for graphics. */
+  /** Optional headless fallback hint. Taffine never infers it from the DOM. */
   fontSize?: number
-  /** Supply directly or measure with `sampleDetailSize`. Overrides the font-based estimate. */
+  /** Supply directly or measure with `sampleDetailSize`. Overrides the fallback estimate. */
   detailSize?: number
 }
 

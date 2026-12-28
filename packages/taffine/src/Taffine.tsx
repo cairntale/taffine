@@ -157,7 +157,7 @@ export default function Taffine({
     const active = activeLayerRef.current
     const layer = active?.id === id ? active : targetRef.current
     if (!layer || layer.id !== id) return
-    layer.size = { ...size, fontSize: layer.size.fontSize }
+    layer.size = size
     if (layer.invalidate) layer.invalidate()
     else layer.sample = undefined
     if (layer === active) {

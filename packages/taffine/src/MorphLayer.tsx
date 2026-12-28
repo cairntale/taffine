@@ -37,10 +37,7 @@ function measureLayer(node: HTMLElement): MorphSize {
   const computedStyle = getComputedStyle(node)
   const width = parseFloat(computedStyle.width) || node.offsetWidth
   const height = parseFloat(computedStyle.height) || node.offsetHeight
-  const fontSize = node.textContent?.trim()
-    ? parseFloat(getComputedStyle(node.firstElementChild ?? node).fontSize)
-    : undefined
-  return { width, height, fontSize }
+  return { width, height }
 }
 
 export default function MorphLayer({

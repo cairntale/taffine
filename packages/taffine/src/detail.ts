@@ -1,3 +1,5 @@
+import { calibratedDetail } from './calibration'
+
 type Level = { pixels: Float32Array; width: number; height: number }
 
 // Binomial filters. Measure the first half-pixel of blur without subsampling;
@@ -31,51 +33,124 @@ function energy(pixels: Float32Array) {
   return sum
 }
 
-// A solid disc has standard deviation diameter / 4 on either axis.
-// Use the narrower spread of visible ink so padding and long rows do not
-// dictate the perceived scale of an icon.
-export function graphicSpan({ data, width }: ImageData) {
+// Measure gradients at cell centers, including a transparent ring outside the
+// bitmap. The two components then refer to the same point even on diagonals.
+function forEachEdge({ data, width, height }: ImageData, visit: (dx: number, dy: number) => void) {
+  for (let row = 0; row <= height; row++) {
+    let left = 0
+    let aboveLeft = 0
+    for (let col = 0; col <= width; col++) {
+      const i = 4 * (row * width + col) + 3
+      const alpha = row < height && col < width ? data[i] : 0
+      const above = row && col < width ? data[i - 4 * width] : 0
+      const dx = alpha - left + above - aboveLeft
+      const dy = alpha - above + left - aboveLeft
+      if (dx || dy) visit(dx, dy)
+      left = alpha
+      aboveLeft = above
+    }
+  }
+}
+
+// Estimate the dominant edge normal modulo π, so opposite sides of a stroke
+// reinforce each other. Compare total variation in that frame, not screen X/Y.
+function edgeAlignment(image: ImageData) {
+  let cos2 = 0
+  let sin2 = 0
+  forEachEdge(image, (dx, dy) => {
+    const magnitude = Math.sqrt(dx * dx + dy * dy)
+    cos2 += (dx * dx - dy * dy) / magnitude
+    sin2 += (2 * dx * dy) / magnitude
+  })
+  const angle = Math.atan2(sin2, cos2) / 2
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  let normal = 0
+  let tangent = 0
+  forEachEdge(image, (dx, dy) => {
+    normal += Math.abs(c * dx + s * dy)
+    tangent += Math.abs(c * dy - s * dx)
+  })
+  return Math.abs(normal - tangent) / (normal + tangent)
+}
+
+// Collect the alpha moments and the premultiplied contrast field together.
+function measureInk({ data, width, height }: ImageData) {
+  const pixels = new Float32Array(data.length)
+  const mid = data.BYTES_PER_ELEMENT === 1 ? 127.5 : 0.5
+  const coverageScale = Math.sqrt(3) * mid
+  let referenceEnergy = 0
   let mass = 0
+  let weightedOpacity = 0
   let x = 0
   let y = 0
   let xx = 0
   let yy = 0
-  for (let i = 0; i < data.length; i += 4) {
-    const alpha = data[i + 3]
-    if (!alpha) continue
-    const col = (i / 4) % width
-    const row = Math.floor(i / 4 / width)
-    mass += alpha
-    x += alpha * col
-    y += alpha * row
-    xx += alpha * col * col
-    yy += alpha * row * row
+  let xy = 0
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      const i = 4 * (row * width + col)
+      const alpha = data[i + 3]
+      if (!alpha) continue
+
+      // Estimate local opacity from edge-sharing pixels. One opaque speck
+      // must not set the reference opacity for an entire translucent panel.
+      const peak = Math.max(
+        alpha,
+        col ? data[i - 1] : 0,
+        col + 1 < width ? data[i + 7] : 0,
+        row ? data[i - 4 * width + 3] : 0,
+        row + 1 < height ? data[i + 4 * width + 3] : 0,
+      )
+      weightedOpacity += alpha * peak
+      mass += alpha
+      x += alpha * col
+      y += alpha * row
+      xx += alpha * col * col
+      yy += alpha * row * row
+      xy += alpha * col * row
+
+      // Squared contrast averaged over black and white backdrops.
+      const r = data[i] - mid
+      const g = data[i + 1] - mid
+      const b = data[i + 2] - mid
+      pixels[i] = r * alpha
+      pixels[i + 1] = g * alpha
+      pixels[i + 2] = b * alpha
+      pixels[i + 3] = coverageScale * alpha
+
+      // A partial pixel can be a translucent fill (α²) or an antialiased
+      // edge (α × local peak before averaging). Use the midpoint of these
+      // two energy estimates only for the unfiltered reference.
+      const contrast = r * r + g * g + b * b + coverageScale * coverageScale
+      referenceEnergy += contrast * alpha * ((alpha + peak) / 2)
+    }
   }
-  if (!mass) return 0
-  const variance = Math.min(xx / mass - (x / mass) ** 2, yy / mass - (y / mass) ** 2)
-  // A sample covers a unit pixel, whose own variance is 1/12.
-  return 4 * Math.sqrt(variance + 1 / 12)
+  if (!mass) return
+
+  // Eigenvalues of the alpha-weighted covariance are independent of rotation.
+  // Each square pixel contributes 1/12 variance along both principal axes.
+  const vx = xx / mass - (x / mass) ** 2 + 1 / 12
+  const vy = yy / mass - (y / mass) ** 2 + 1 / 12
+  const cov = xy / mass - (x / mass) * (y / mass)
+  const gap = Math.hypot(vx - vy, 2 * cov)
+  const minor = 4 * Math.sqrt((vx + vy - gap) / 2)
+  const major = 4 * Math.sqrt((vx + vy + gap) / 2)
+
+  // Divide ink mass by its alpha-weighted mean local opacity. Uniform
+  // dimming cancels, and transparent margins enter neither term.
+  const area = (mass * mass) / weightedOpacity
+  return {
+    level: { pixels, width, height },
+    referenceEnergy,
+    span: minor,
+    aspect: major / minor,
+    density: area / (minor * major),
+  }
 }
 
 /** Characteristic detail in image pixels: 4σ at 25% contrast energy loss. */
-export function measureFeatureSize(image: ImageData): number | undefined {
-  const { data, width, height } = image
-  const pixels = new Float32Array(data.length)
-
-  // Premultiplied RGB centered at gray, plus coverage. Squared distance
-  // tracks mean squared contrast over black and white backdrops.
-  const mid = data.BYTES_PER_ELEMENT === 1 ? 127.5 : 0.5
-  const coverageScale = Math.sqrt(3) * mid
-  for (let i = 0; i < data.length; i += 4) {
-    const alpha = data[i + 3]
-    pixels[i] = (data[i] - mid) * alpha
-    pixels[i + 1] = (data[i + 1] - mid) * alpha
-    pixels[i + 2] = (data[i + 2] - mid) * alpha
-    pixels[i + 3] = coverageScale * alpha
-  }
-
-  let level: Level = { pixels, width, height }
-  let before = energy(pixels)
+function measureFeatureSize(level: Level, before: number): number | undefined {
   const target = 0.75 * before
   let sigma = 0
   for (let spacing = 1; before > target; spacing *= 2) {
@@ -94,4 +169,21 @@ export function measureFeatureSize(image: ImageData): number | undefined {
     before = after
     sigma = nextSigma
   }
+}
+
+// Measure the whole bitmap once. Equal pixels at the same scale must yield
+// the same detail size, regardless of how the content was rendered.
+export function measureDetailSize(image: ImageData, rasterScale: number) {
+  const ink = measureInk(image)
+  if (!ink) return
+  const featureSize = measureFeatureSize(ink.level, ink.referenceEnergy)
+  if (featureSize === undefined) return
+  const scale = 0.4 * ink.span
+  const detail = Math.cbrt(featureSize * scale ** 2) / rasterScale
+  return calibratedDetail(detail, {
+    aspect: ink.aspect,
+    density: ink.density,
+    measureDirectionality: () => edgeAlignment(image),
+    featureAreaRatio: (featureSize / scale) ** 2,
+  })
 }
