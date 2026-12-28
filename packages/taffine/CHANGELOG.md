@@ -1,5 +1,16 @@
 # taffine
 
+## 0.2.0
+
+### Minor Changes
+
+- 0558a90: Calculate blur from rendered pixels so identical content gets the same blur whether it comes from text, SVG, or an image.
+
+### Patch Changes
+
+- f595fed: Reduce animation startup delays by reusing blur samples when images finish loading.
+- 16b5136: Reduce animation startup delays by using HTML-in-Canvas for blur sampling in supported browsers.
+
 ## 0.1.4
 
 ### Patch Changes
