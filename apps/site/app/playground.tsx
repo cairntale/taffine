@@ -7,6 +7,7 @@ import { defaultMorphOptions, resolveMorphTransition } from 'taffine/headless'
 import {
   Code,
   CopyStatus,
+  IconSwap,
   useCopy,
   PlayToggle,
   Slider,
@@ -64,7 +65,7 @@ function useLabels(active: boolean, duration: number) {
         <PlayToggle playback={playback} morph />
         <button onClick={next}>
           Next label
-          <ArrowRight {...icon} />
+          <ArrowRight {...icon} className="button-icon" />
         </button>
       </>
     ),
@@ -200,7 +201,6 @@ function HeadlessShape({ expanded, settings }: { expanded: boolean; settings: Se
 function useHeadless(settings: Settings) {
   const [expanded, set] = useState(false)
   const to = expanded ? wide : tall
-  const Arrow = expanded ? ArrowDownLeft : ArrowUpRight
   return {
     title: 'Headless spring',
     detail: (
@@ -215,7 +215,10 @@ function useHeadless(settings: Settings) {
     actions: (
       <button aria-label={expanded ? 'Shrink' : 'Stretch'} onClick={() => set(!expanded)}>
         <Taffine>{expanded ? 'Shrink' : 'Stretch'}</Taffine>
-        <Arrow {...icon} />
+        <IconSwap active={expanded}>
+          <ArrowUpRight {...icon} />
+          <ArrowDownLeft {...icon} />
+        </IconSwap>
       </button>
     ),
   }
@@ -294,10 +297,10 @@ function CopyButton({ value, link = false }: { value: string; link?: boolean }) 
     <>
       <button onClick={copy} aria-label={link ? 'Copy link' : 'Copy code'}>
         {link ? 'Copy link' : 'Copy code'}
-        <span className={s.copyState}>
-          <Glyph {...icon} data-hidden={copied} />
-          <Check {...icon} variant="outline" hover={copied} data-hidden={!copied} />
-        </span>
+        <IconSwap active={copied}>
+          <Glyph {...icon} />
+          <Check {...icon} variant="outline" hover={copied} />
+        </IconSwap>
       </button>
       <CopyStatus status={status} />
     </>
@@ -377,7 +380,7 @@ export default function Playground() {
             <h2>Motion</h2>
             <button disabled={atDefaults} onClick={() => setSettings(defaultMorphOptions)}>
               Reset
-              <RotateCcw {...icon} />
+              <RotateCcw {...icon} className="button-icon" />
             </button>
             <CopyButton value={share} link />
           </div>

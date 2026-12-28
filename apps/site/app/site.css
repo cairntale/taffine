@@ -139,11 +139,31 @@ footer a {
   min-height: 36px;
   flex: none;
 }
-.copy-glyph {
-  transition: scale 140ms ease-out;
+span.button-icon {
+  display: grid;
+  flex: none;
 }
-button:active > .copy-glyph {
-  scale: 0.86;
+.button-icon > span {
+  grid-area: 1 / 1;
+}
+.button-icon > [data-hidden='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button-icon > span {
+    transition: opacity 120ms ease-out 50ms;
+  }
+  .button-icon > [data-hidden='true'] {
+    transition: opacity 80ms ease-out;
+  }
+  .button-icon {
+    transition: scale 140ms ease-out;
+  }
+  button:active:not(:disabled) .button-icon {
+    scale: 0.78;
+    transition-duration: 55ms;
+  }
 }
 .copy-error {
   font: 500 14px/1.35 var(--type);

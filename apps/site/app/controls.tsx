@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type Dispatch,
+  type ReactElement,
   type SetStateAction,
 } from 'react'
 import Taffine from 'taffine'
@@ -48,6 +49,21 @@ export function useSite() {
   }>()
 }
 
+export function IconSwap({
+  active,
+  children,
+}: {
+  active: boolean
+  children: [ReactElement, ReactElement]
+}) {
+  return (
+    <span className="button-icon" aria-hidden="true">
+      <span data-hidden={active}>{children[0]}</span>
+      <span data-hidden={!active}>{children[1]}</span>
+    </span>
+  )
+}
+
 export function PlayToggle({
   playback,
   target,
@@ -59,14 +75,16 @@ export function PlayToggle({
 }) {
   if (playback.reduced) return null
   const text = playback.running ? 'Pause' : 'Play'
-  const Glyph = playback.running ? Pause : Play
   return (
     <button
       className="playback"
       onClick={playback.toggle}
       aria-label={target ? text + ' ' + target : text}
     >
-      <Glyph {...icon} size={16} />
+      <IconSwap active={playback.running}>
+        <Play {...icon} size={16} />
+        <Pause {...icon} size={16} />
+      </IconSwap>
       <span className="playback-text">{morph ? <Taffine>{text}</Taffine> : text}</span>
     </button>
   )
@@ -117,8 +135,13 @@ export function useCopy(value: string) {
   return { status, copy, copied: status === 'Copied' }
 }
 
-export function CopyIcon() {
-  return <CopyGlyph {...icon} size={20} className="copy-glyph" />
+export function CopyIcon({ copied }: { copied: boolean }) {
+  return (
+    <IconSwap active={copied}>
+      <CopyGlyph {...icon} size={20} />
+      <Check {...icon} size={20} strokeWidth={3} trigger="none" />
+    </IconSwap>
+  )
 }
 
 export function CopyStatus({ status }: { status: string }) {
@@ -142,7 +165,7 @@ export function Copy({
   return (
     <button className="copy" aria-label={label} onClick={copy}>
       {text}
-      {copied ? <Check {...icon} size={20} strokeWidth={3} trigger="none" /> : <CopyIcon />}
+      <CopyIcon copied={copied} />
       <CopyStatus status={status} />
     </button>
   )

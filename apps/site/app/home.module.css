@@ -68,15 +68,16 @@
   border-radius: 50%;
   outline-offset: -5px;
 }
-.candy :global(.playback) span {
+.candy :global(.playback-text) {
   display: none;
 }
-.candy :global(.playback) svg {
-  box-sizing: content-box;
+.candy :global(.button-icon) {
   padding: 6px;
   border-radius: 50%;
   background: var(--fg);
   color: var(--warm);
+}
+.candy :global(.playback) svg {
   width: 14px;
   height: 14px;
 }

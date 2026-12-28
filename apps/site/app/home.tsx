@@ -17,7 +17,6 @@ import {
 } from './controls'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import ArrowDown from 'kubai-icons-react/line/icons/arrow-down'
-import Check from 'kubai-icons-react/line/icons/check'
 import { Instruments } from './instruments'
 import { kineticStripe, kineticWrap } from './artwork'
 import { ParcelView } from './parcel'
@@ -85,7 +84,7 @@ function CopyExample({ kind }: { kind: keyof typeof examples }) {
               .map((part, i) => (i % 2 === 0 ? part : <b key={i}>{part}</b>))}
           </code>
           <span className={styles.mark}>
-            {copied ? <Check {...icon} size="1em" strokeWidth={3} trigger="none" /> : <CopyIcon />}
+            <CopyIcon copied={copied} />
           </span>
         </span>
       </button>
@@ -295,7 +294,7 @@ function Compare() {
         <figure ref={figure}>
           <div className="line">
             <strong>Same settings, two sizes</strong>
-            <PlayToggle playback={playback} target="comparison" />
+            <PlayToggle playback={playback} target="comparison" morph />
           </div>
           <Sample from="Save" to="Saving…" expanded={!!index} flip={flip} />
           <Sample
