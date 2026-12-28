@@ -1,4 +1,5 @@
 .poster {
+  --press-scale: 0.98;
   --row-height: clamp(125px, 15.36vw, 224px);
   display: grid;
   height: calc(3 * var(--row-height) + 2 * var(--gap));
@@ -56,30 +57,55 @@
 }
 .candy {
   grid-area: sweet;
+  display: grid;
+  place-items: end;
   background: var(--milk);
 }
 .candy :global(.playback) {
-  position: absolute;
-  inset: auto 0 0 auto;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
+}
+/* Keep the button static so only its hit area stretches to the moving tile edges. */
+.candy :global(.playback)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.candy :global(.playback):hover {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .candy:has(button:hover) {
+    opacity: 0.8;
+  }
+}
+.candy :global(.playback):focus-visible {
+  outline: none;
+}
+.candy :global(.playback):focus-visible::after {
+  corner-shape: var(--corner-shape);
+  border-radius: var(--panel-radius);
+  outline: 3px solid currentColor;
   outline-offset: -5px;
 }
 .candy :global(.playback-text) {
   display: none;
 }
 .candy :global(.button-icon) {
-  padding: 6px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
   border-radius: 50%;
   background: var(--fg);
   color: var(--warm);
 }
 .candy :global(.playback) svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 .candy img {
   position: absolute;

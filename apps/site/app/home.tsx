@@ -137,7 +137,7 @@ function Poster() {
       </div>
       <div className={styles.lower}>
         <div className={styles.side}>
-          <div className={styles.candy}>
+          <div className={`${styles.candy} press-scale`}>
             <img
               {...kineticWrap}
               sizes="(max-width: 760px) clamp(134px, 42vw, 210px), clamp(155px, 18vw, 254px)"

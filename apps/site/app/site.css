@@ -151,6 +151,9 @@ span.button-icon {
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  :root {
+    --press-transition: scale 110ms;
+  }
   .press-scale {
     transition: scale 300ms ease-out;
     transition-timing-function: linear(
@@ -178,8 +181,8 @@ span.button-icon {
     );
   }
   .press-scale:active {
-    scale: 0.96;
-    transition: scale 65ms ease-out;
+    scale: var(--press-scale, 0.96);
+    transition: var(--press-transition);
   }
   .button-icon > span {
     transition: opacity 120ms ease-out 50ms;
@@ -190,9 +193,9 @@ span.button-icon {
   .button-icon {
     transition: scale 140ms ease-out;
   }
-  button:active:not(:disabled) .button-icon {
+  button:active:not(:disabled) .button-icon:not(.press-scale *) {
     scale: 0.78;
-    transition-duration: 55ms;
+    transition: var(--press-transition);
   }
 }
 .copy-error {
@@ -285,7 +288,7 @@ pre b {
     }
     .slider input:active {
       --stretch: 1.18 0.88;
-      --rebound: scale 90ms ease-out;
+      --rebound: var(--press-transition);
     }
   }
   .slider input:active {

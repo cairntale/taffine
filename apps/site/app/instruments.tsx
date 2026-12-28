@@ -80,7 +80,7 @@ export function Instruments({ running }: { running: boolean }) {
     <button
       ref={trackControlSize}
       type="button"
-      className={styles.instruments}
+      className={`${styles.instruments} press-scale`}
       style={initialSize}
       data-view={name}
       aria-label={`Show next control (current: ${name})`}
