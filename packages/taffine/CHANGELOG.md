@@ -1,5 +1,11 @@
 # taffine
 
+## 0.1.4
+
+### Patch Changes
+
+- 220ff4d: Add an animated banner to the package README.
+
 ## 0.1.3
 
 ### Patch Changes
