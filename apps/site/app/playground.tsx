@@ -63,7 +63,7 @@ function useLabels(active: boolean, duration: number) {
           {playback.running ? '' : labels[idx]}
         </span>
         <PlayToggle playback={playback} morph />
-        <button onClick={next}>
+        <button className="press-scale" onClick={next}>
           Next label
           <ArrowRight {...icon} className="button-icon" />
         </button>
@@ -166,6 +166,7 @@ function useParcel(active: boolean, duration: number) {
         <PlayToggle playback={playback} morph />
         {parcelViews.map((name, i) => (
           <button
+            className="press-scale"
             key={name}
             aria-pressed={view === name}
             onClick={() => {
@@ -213,7 +214,11 @@ function useHeadless(settings: Settings) {
     detailKey: to.width,
     content: <HeadlessShape expanded={expanded} settings={settings} />,
     actions: (
-      <button aria-label={expanded ? 'Shrink' : 'Stretch'} onClick={() => set(!expanded)}>
+      <button
+        className="press-scale"
+        aria-label={expanded ? 'Shrink' : 'Stretch'}
+        onClick={() => set(!expanded)}
+      >
         <Taffine>{expanded ? 'Shrink' : 'Stretch'}</Taffine>
         <IconSwap active={expanded}>
           <ArrowUpRight {...icon} />
@@ -295,7 +300,7 @@ function CopyButton({ value, link = false }: { value: string; link?: boolean }) 
   const Glyph = link ? LinkIcon : Copy
   return (
     <>
-      <button onClick={copy} aria-label={link ? 'Copy link' : 'Copy code'}>
+      <button className="press-scale" onClick={copy} aria-label={link ? 'Copy link' : 'Copy code'}>
         {link ? 'Copy link' : 'Copy code'}
         <IconSwap active={copied}>
           <Glyph {...icon} />
@@ -372,7 +377,7 @@ export default function Playground() {
           )
         })}
       </nav>
-      <div className={s.tabs}>
+      <div className={`${s.tabs} segments`}>
         {['Motion', 'Code'].map(t => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
             {t}
@@ -383,7 +388,11 @@ export default function Playground() {
         <section data-active={tab === 'Motion'}>
           <div className="line">
             <h2>Motion</h2>
-            <button disabled={atDefaults} onClick={() => setSettings(defaultMorphOptions)}>
+            <button
+              className="press-scale"
+              disabled={atDefaults}
+              onClick={() => setSettings(defaultMorphOptions)}
+            >
               Reset
               <RotateCcw {...icon} className="button-icon" />
             </button>

@@ -76,6 +76,13 @@
 .surface {
   corner-shape: var(--corner-shape);
   border-radius: calc(24px * var(--radius-scale));
+  transition: background-color 120ms ease-out;
+}
+.surface:has(button.frame:is(:hover, :focus-visible)) {
+  background-color: var(--ink-hover);
+}
+.surface:has(button.frame:active) {
+  background-color: var(--ink-active);
 }
 .frame {
   display: flex;
@@ -104,6 +111,14 @@ button.frame {
   min-height: 44px;
   padding-inline: 12px;
 }
+.example form button:is(:hover, :focus-visible) {
+  color: var(--gold);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.example form button:active {
+  color: var(--pink);
+}
 .example input {
   min-height: 44px;
   width: min(14vw, 190px);
@@ -113,6 +128,14 @@ button.frame {
   background: var(--warm);
   padding: 10px;
   color: var(--fg);
+}
+.example input:is(:hover, :focus-visible) {
+  background-color: white;
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.example input:active {
+  background-color: #e4e9ff;
+  box-shadow: inset 0 0 0 3px var(--blue-active);
 }
 .toolbar {
   display: grid;
@@ -124,6 +147,8 @@ button.frame {
 }
 .actions button,
 .panels :global(.line) button {
+  --pill-hover: #fff0bd;
+  --pill-active: #ffe185;
   border: 1px solid #18151070;
   display: inline-flex;
   align-items: center;
@@ -137,8 +162,20 @@ button.frame {
   gap: 6px;
 }
 .actions button[aria-pressed='true'] {
+  --pill-hover: var(--ink-hover);
+  --pill-active: var(--ink-active);
   color: var(--gold);
   background: var(--fg);
+}
+.actions button:enabled:is(:hover, :focus-visible),
+.panels :global(.line) button:enabled:is(:hover, :focus-visible) {
+  background-color: var(--pill-hover);
+  border-color: var(--fg);
+}
+.actions button:enabled:active,
+.panels :global(.line) button:enabled:active {
+  background-color: var(--pill-active);
+  border-color: var(--fg);
 }
 .examples {
   display: grid;
@@ -146,20 +183,32 @@ button.frame {
   gap: var(--gap);
 }
 .examples button {
+  --card-hover: #ff99ce;
+  --card-active: #f777b6;
   padding: 0 var(--inset);
   font-size: clamp(20px, 2.45vw, 33px);
   font-weight: 600;
   background: var(--pink);
 }
 .examples button:nth-child(2) {
+  --card-hover: #ff9379;
+  --card-active: #ff573c;
   background: var(--red);
 }
 .examples button:nth-child(4) {
+  --card-hover: var(--cream-hover);
+  --card-active: var(--cream-active);
   background: var(--warm);
 }
 .examples button[aria-pressed='true'] {
   background: var(--blue);
   color: white;
+}
+.examples button[aria-pressed='false']:is(:hover, :focus-visible) {
+  background-color: var(--card-hover);
+}
+.examples button[aria-pressed='false']:active {
+  background-color: var(--card-active);
 }
 .examples svg {
   width: min(5.4vw, 52px);
@@ -187,8 +236,14 @@ button.frame {
   margin-right: auto;
 }
 .panels :global(.line) button {
+  --pill-hover: var(--cream-hover);
+  --pill-active: var(--cream-active);
   font-size: 14px;
   padding-inline: 14px;
+}
+.panels section:last-child :global(.line) button {
+  --pill-hover: #c6d1ff;
+  --pill-active: #a9baff;
 }
 .panels :global(.line) button:disabled {
   opacity: 0.45;

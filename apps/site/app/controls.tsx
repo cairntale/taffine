@@ -78,7 +78,7 @@ export function PlayToggle({
   const text = playback.running ? 'Pause' : 'Play'
   return (
     <button
-      className="playback"
+      className="playback press-scale"
       onClick={playback.toggle}
       aria-label={target ? text + ' ' + target : text}
     >
@@ -163,8 +163,22 @@ export function Copy({
   text?: string
 }) {
   const { status, copy, copied } = useCopy(value)
+  const [copying, setCopying] = useState(false)
+
+  // Expand on click and keep the highlight open until the clipboard responds.
+  async function copyCommand() {
+    setCopying(true)
+    await copy()
+    setCopying(false)
+  }
+
   return (
-    <button className="copy" aria-label={label} onClick={copy}>
+    <button
+      className="copy"
+      aria-label={label}
+      data-expanded={text ? copying || copied : undefined}
+      onClick={text ? copyCommand : copy}
+    >
       {text}
       <CopyIcon copied={copied} />
       <CopyStatus status={status} />

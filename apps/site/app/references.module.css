@@ -65,26 +65,34 @@
 .detail {
   overflow-wrap: anywhere;
 }
+.contents a,
+.contents label {
+  corner-shape: var(--corner-shape);
+  border-radius: calc(8px * var(--radius-scale));
+}
 .contents a {
   text-decoration: none;
   margin: 0;
   padding: 8px var(--contents-inset);
   display: block;
-  corner-shape: var(--corner-shape);
-  border-radius: calc(8px * var(--radius-scale));
   font-size: 16px;
-}
-.contents a:focus-visible {
-  outline-offset: -3px;
-}
-.contents a:hover {
-  background: #f6ece2;
-  text-decoration: none;
 }
 .contents a[aria-current='location'] {
   background: #2441d7;
   color: white;
   font-weight: 500;
+}
+.contents a:is(:hover, :focus-visible) {
+  background-color: var(--cream-hover);
+}
+.contents a:active {
+  background-color: var(--cream-active);
+}
+.contents a[aria-current='location']:is(:hover, :focus-visible) {
+  background-color: var(--blue-hover);
+}
+.contents a[aria-current='location']:active {
+  background-color: var(--blue-active);
 }
 .contents strong {
   font-weight: 650;
@@ -112,13 +120,37 @@
   transform: rotate(45deg);
 }
 .contents label {
+  position: relative;
   flex: none;
   align-items: center;
-  border-bottom: 1px solid #bcb3a5;
   display: flex;
-  padding: 10px var(--contents-inset);
+  padding: 10px var(--contents-inset) 11px;
   gap: 10px;
   margin-bottom: 11px;
+  transition: var(--state-transition);
+}
+.contents label::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--contents-inset);
+  bottom: 0;
+  height: 1px;
+  border-radius: 999px;
+  background-color: #bcb3a5;
+  transition: background-color 120ms ease-out;
+}
+.contents label:is(:hover, :has(:focus-visible)) {
+  background-color: #e4e9ff;
+}
+.contents label:is(:hover, :has(:focus-visible), :active)::after {
+  height: 3px;
+  background-color: var(--blue);
+}
+.contents label:active {
+  background-color: #c6d1ff;
+}
+.contents label:active::after {
+  background-color: var(--blue-active);
 }
 .book input {
   background: transparent;
@@ -161,6 +193,14 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.book article a:is(:hover, :focus-visible) {
+  color: var(--blue-hover);
+  text-decoration-thickness: 2px;
+}
+.book article a:active {
+  color: var(--blue-active);
+  text-decoration-thickness: 3px;
+}
 .book article code {
   font-size: 15px;
   font-weight: 600;
@@ -183,10 +223,61 @@
 .book pre code {
   font-weight: 400;
 }
+.book :global(.snip):has(> button:only-child) {
+  padding: 0;
+  background: none;
+}
 .book :global(.snip) button:only-child {
+  --copy-padding: 20px;
+  position: relative;
+  isolation: isolate;
   width: 100%;
+  padding: var(--copy-padding);
   justify-content: space-between;
   font: 500 14px var(--mono);
+  corner-shape: inherit;
+  border-radius: inherit;
+  background: #f6eee4;
+  color: var(--fg);
+  box-shadow: none;
+}
+.book :global(.snip) button:only-child:is(:hover, :focus-visible, :active) :global(.button-icon) {
+  color: var(--blue-hover);
+}
+.book :global(.snip) button:only-child[data-expanded='true'] {
+  color: var(--blue-hover);
+}
+.book :global(.snip) button:only-child::before {
+  /* Start with a 36px square centered on the 20px copy icon. */
+  --y: calc(50% - 18px);
+  --right: calc(var(--copy-padding) - 8px);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  corner-shape: inherit;
+  border-radius: inherit;
+  background: var(--cream-hover);
+  clip-path: inset(var(--y) var(--right) var(--y) calc(100% - var(--right) - 36px) round 8px);
+  opacity: 0;
+  transition:
+    clip-path 180ms ease-in-out,
+    opacity 120ms ease-out,
+    background-color 120ms ease-out;
+}
+.book :global(.snip) button:only-child:is(:hover, :focus-visible, :active)::before {
+  opacity: 1;
+}
+.book :global(.snip) button:only-child[data-expanded='true']::before {
+  clip-path: inset(0 round 0);
+  opacity: 1;
+  transition:
+    clip-path 260ms cubic-bezier(0.22, 0, 0.2, 1),
+    opacity 45ms ease-out,
+    background-color 120ms ease-out;
+}
+.book :global(.snip) button:only-child:active::before {
+  background-color: var(--cream-active);
 }
 .book :global(.snip) button:not(:only-child) {
   padding: 0 8px;
@@ -317,6 +408,9 @@
   line-height: 44px;
   padding-top: 14px;
 }
+.book dialog:has(.grip:active) * {
+  cursor: grabbing;
+}
 .grip b {
   padding-inline-start: var(--contents-inset);
 }
@@ -330,6 +424,13 @@
   height: 4px;
   background: #bcb3a5;
   border-radius: 2px;
+  transition: background-color 120ms ease-out;
+}
+.grip:hover::before {
+  background-color: #776f67;
+}
+.grip:active::before {
+  background-color: var(--fg);
 }
 .sheetHeader button {
   position: absolute;
@@ -339,6 +440,13 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  border-radius: 50%;
+}
+.sheetHeader button:is(:hover, :focus-visible) {
+  background-color: var(--cream-hover);
+}
+.sheetHeader button:active {
+  background-color: var(--cream-active);
 }
 .sheet .contents {
   align-self: stretch;
@@ -430,6 +538,9 @@
   .book :global(.snip) button:only-child {
     font-size: 13px;
   }
+  .book :global(.snip) button:only-child {
+    --copy-padding: 14px;
+  }
   .book :global(.snip) button:not(:only-child) {
     margin-right: -7px;
   }
@@ -461,7 +572,10 @@
     padding: 0 24px;
     box-shadow: 0 3px 10px #19171133;
   }
-  .book .open:hover {
-    opacity: 1;
+  .open:is(:hover, :focus-visible) {
+    background-color: var(--blue-hover);
+  }
+  .open:active {
+    background-color: var(--blue-active);
   }
 }

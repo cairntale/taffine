@@ -1,5 +1,4 @@
 .poster {
-  --press-scale: 0.98;
   --row-height: clamp(125px, 15.36vw, 224px);
   display: grid;
   height: calc(3 * var(--row-height) + 2 * var(--gap));
@@ -75,22 +74,13 @@
   position: absolute;
   inset: 0;
 }
-.candy :global(.playback):hover {
-  opacity: 1;
+.candy:has(button:is(:hover, :focus-visible)),
+.instruments:is(:hover, :focus-visible) {
+  background-color: var(--cream-hover);
 }
-@media (hover: hover) {
-  .candy:has(button:hover) {
-    opacity: 0.8;
-  }
-}
-.candy :global(.playback):focus-visible {
-  outline: none;
-}
-.candy :global(.playback):focus-visible::after {
-  corner-shape: var(--corner-shape);
-  border-radius: var(--panel-radius);
-  outline: 3px solid currentColor;
-  outline-offset: -5px;
+.candy:has(button:active),
+.instruments:active {
+  background-color: var(--cream-active);
 }
 .candy :global(.playback-text) {
   display: none;
@@ -141,7 +131,6 @@
   padding-inline: calc(var(--pad-x) + (4em - var(--control-width)) * var(--pull));
   padding-block: calc(var(--pad-y) + (3.5em - var(--control-height)) * var(--pull));
   font-size: clamp(24px, 3.1vw, 44px);
-  outline-offset: -5px;
   background: var(--milk);
 }
 .housing {
@@ -223,7 +212,6 @@
   flex: none;
   background: var(--milk);
   padding-inline: calc(var(--inset) + 10px) var(--inset);
-  outline-offset: -5px;
 }
 .setupCopy {
   display: block;
@@ -244,10 +232,6 @@
   min-height: 60px;
   text-align: left;
   isolation: isolate;
-}
-.inline:hover:not(:disabled),
-.setupCopy:hover:not(:disabled) {
-  opacity: 1;
 }
 .example code {
   white-space: pre;
@@ -301,7 +285,9 @@
 .duplicate {
   background: var(--pink);
   translate: var(--offset) var(--offset);
-  transition: translate 170ms ease-out;
+  transition:
+    translate 170ms ease-out,
+    background-color 120ms ease-out;
 }
 .small {
   width: var(--stamp);
@@ -311,13 +297,23 @@
   width: 100cqw;
   height: 100cqh;
 }
-@media (hover: hover) {
-  button:hover .duplicate {
-    translate: calc(var(--offset) * 1.6) calc(var(--offset) * 1.6);
-  }
+button:is(:hover, :focus-visible) .duplicate {
+  translate: calc(var(--offset) + 3px) calc(var(--offset) + 3px);
+  background-color: var(--red);
 }
 button:active .duplicate {
   translate: 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  button:is(:hover, :focus-visible, :active) .duplicate {
+    translate: var(--offset) var(--offset);
+  }
+  button:is(:hover, :focus-visible) .paper {
+    background-color: #ffdb85;
+  }
+}
+button:active .paper {
+  background-color: #ffb539;
 }
 .start,
 .math,
@@ -413,6 +409,14 @@ button:active .duplicate {
 .jump {
   display: none;
 }
+.jump:is(:hover, :focus-visible) {
+  color: var(--gold);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.jump:active {
+  color: var(--pink);
+}
 .pair figure {
   background: #fce0e8;
   padding: 22px;
@@ -423,6 +427,18 @@ button:active .duplicate {
   justify-content: space-between;
   font-size: 15px;
   gap: 16px;
+}
+.pair :global(.playback) {
+  flex: none;
+  margin: -4px;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+.pair :global(.playback):is(:hover, :focus-visible) {
+  background-color: #f5bfd0;
+}
+.pair :global(.playback):active {
+  background-color: #eda4bb;
 }
 .pair figcaption {
   border-top: 1px solid #dbb5c0;
@@ -443,6 +459,17 @@ button:active .duplicate {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.actions :is(a, button):is(:hover, :focus-visible),
+.pair figcaption button:is(:hover, :focus-visible) {
+  color: var(--blue-hover);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.actions :is(a, button):active,
+.pair figcaption button:active {
+  color: var(--blue-active);
+  text-decoration-thickness: 3px;
+}
 .sample {
   position: relative;
   text-align: center;
@@ -457,6 +484,13 @@ button:active .duplicate {
   color: var(--warm);
   border-radius: 22px;
   overflow: hidden;
+  transition: background-color 120ms ease-out;
+}
+.sample button:is(:hover, :focus-visible) [data-taffine] {
+  background-color: var(--ink-hover);
+}
+.sample button:active [data-taffine] {
+  background-color: var(--ink-active);
 }
 .measure {
   position: absolute;
@@ -498,6 +532,12 @@ button:active .duplicate {
   padding: 24px var(--inset);
   color: white;
   font-size: 20px;
+}
+.more:is(:hover, :focus-visible) {
+  background-color: var(--blue-hover);
+}
+.more:active {
+  background-color: var(--blue-active);
 }
 .more strong {
   font-size: 40px;

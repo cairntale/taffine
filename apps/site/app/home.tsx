@@ -230,7 +230,7 @@ function Sample({
         {compact}
         {full}
       </span>
-      <button onClick={flip} aria-label="Reverse both examples">
+      <button className="press-scale" onClick={flip} aria-label="Reverse both examples">
         <Taffine {...settings} morphKey={+expanded}>
           {expanded ? full : compact}
         </Taffine>
@@ -288,7 +288,7 @@ function Compare() {
       </div>
       <div className={styles.pair}>
         <div className={styles.controls}>
-          <div className={styles.tabs}>
+          <div className={`${styles.tabs} segments`}>
             {knobs.map(k => (
               <button key={k} onClick={() => setActive(k)} aria-pressed={k === active}>
                 <code>{k}</code>
@@ -361,7 +361,7 @@ export default function Home() {
         Tune the feel <ArrowDown {...icon} />
       </a>
       <Compare />
-      <Link className={styles.more} to="/references">
+      <Link className={`${styles.more} press-scale`} to="/references">
         <strong>
           References
           <ArrowRight {...trailingIcon} />

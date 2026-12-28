@@ -220,7 +220,7 @@ function Sheet({ dismiss, ...props }: Props & { dismiss: () => void }) {
           >
             <b>Contents</b>
           </motion.div>
-          <button aria-label="Close" onClick={() => close()}>
+          <button className="press-scale" aria-label="Close" onClick={() => close()}>
             <X {...icon} size={22} />
           </button>
         </div>
