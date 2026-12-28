@@ -36,25 +36,46 @@
   gap: clamp(28px, 4vw, 56px);
   padding: 40px var(--inset) 48px;
 }
+.book {
+  --contents-inset: 14px;
+}
 .contents {
   align-self: start;
   position: sticky;
   top: 15px;
+  max-height: calc(100svh - 32px);
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
+.results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.results > div {
+  flex: none;
+}
+.results mark {
+  background: var(--gold);
+  color: var(--fg);
+}
+.detail {
+  overflow-wrap: anywhere;
+}
 .contents a {
   text-decoration: none;
   margin: 0;
-  padding: 8px 14px;
+  padding: 8px var(--contents-inset);
   display: block;
   corner-shape: var(--corner-shape);
   border-radius: calc(8px * var(--radius-scale));
   font-size: 16px;
 }
-.contents a[hidden] {
-  display: none;
+.contents a:focus-visible {
+  outline-offset: -3px;
 }
 .contents a:hover {
   background: #f6ece2;
@@ -68,7 +89,7 @@
 .contents strong {
   font-weight: 650;
   font-size: 17px;
-  padding: 16px 14px 6px;
+  padding: 16px var(--contents-inset) 6px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -91,10 +112,11 @@
   transform: rotate(45deg);
 }
 .contents label {
+  flex: none;
   align-items: center;
   border-bottom: 1px solid #bcb3a5;
   display: flex;
-  padding: 10px 14px;
+  padding: 10px var(--contents-inset);
   gap: 10px;
   margin-bottom: 11px;
 }
@@ -223,10 +245,6 @@
   color: #223b92;
 }
 
-.contents {
-  max-height: calc(100svh - 32px);
-  overflow: auto;
-}
 .book aside {
   display: contents;
 }
@@ -244,39 +262,112 @@
 .sectionHeading a {
   font-size: 14px;
 }
-.param {
+.param,
+.book h3[id],
+.book h3 code[id] {
   scroll-margin-top: 24px;
 }
 .open {
   display: none;
 }
 .book dialog {
-  border: none;
-  corner-shape: var(--corner-shape);
-  border-radius: calc(22px * var(--radius-scale)) calc(22px * var(--radius-scale)) 0 0;
-  margin: auto 0 0;
-  max-width: none;
+  position: fixed;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: 0;
   width: 100%;
-  background: var(--warm);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  background: transparent;
+  /* showModal focuses the close button while the sheet is still below the viewport. */
+  overflow: clip;
   color: var(--fg);
-  padding: 10px 18px max(22px, env(safe-area-inset-bottom));
-  max-height: 82svh;
 }
 .book dialog::backdrop {
+  background: transparent;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
   background: #19171166;
 }
-.book dialog button {
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  height: min(82svh, 100%);
+  corner-shape: var(--corner-shape);
+  border-radius: calc(22px * var(--radius-scale)) calc(22px * var(--radius-scale)) 0 0;
+  background: var(--warm);
+  padding-inline: 18px;
+}
+.sheetHeader {
+  position: relative;
+}
+.grip {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  margin-inline: -18px;
+  padding: 0 18px;
+  line-height: 44px;
+  padding-top: 14px;
+}
+.grip b {
+  padding-inline-start: var(--contents-inset);
+}
+.grip::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50%;
+  width: 36px;
+  height: 4px;
+  background: #bcb3a5;
+  border-radius: 2px;
+}
+.sheetHeader button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
 }
-.book dialog .contents {
+.sheet .contents {
+  align-self: stretch;
   position: static;
-  max-height: 62svh;
+  max-height: none;
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+}
+.sheet .contents label {
+  margin-bottom: 0;
+}
+.sheet .results > div:first-child strong {
+  padding-top: 0;
+}
+.sheet .results {
+  --fade: 16px;
+  flex: 1;
+  padding-block: var(--fade) max(22px, env(safe-area-inset-bottom));
+  scroll-padding-block: var(--fade);
+  mask-image: linear-gradient(
+    transparent,
+    black var(--fade),
+    black calc(100% - var(--fade)),
+    transparent
+  );
 }
 .book dialog a {
-  padding: 12px;
+  padding-block: 12px;
 }
 :global(body:has(dialog[open])) {
   overflow: hidden;
@@ -369,5 +460,8 @@
     min-height: 46px;
     padding: 0 24px;
     box-shadow: 0 3px 10px #19171133;
+  }
+  .book .open:hover {
+    opacity: 1;
   }
 }

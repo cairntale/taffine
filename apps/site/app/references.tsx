@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { withFragment } from 'ufo'
+import { Contents, MobileContents, topicEntries } from './contents'
 import { Copy, Snippet } from './controls'
 import { kineticWrap } from './artwork'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
-import ArrowUp from 'kubai-icons-react/line/icons/arrow-up'
-import Search from 'kubai-icons-react/line/icons/search'
-import X from 'kubai-icons-react/line/icons/x'
-import { icon, trailingIcon } from './icons'
+import { trailingIcon } from './icons'
 import s from './references.module.css'
 
 const topics = [
@@ -118,12 +115,12 @@ export function ColorControl({
     title: 'Keys & layout',
     content: (
       <>
-        <h3>What triggers a morph?</h3>
+        <h3 id="morph-trigger">What triggers a morph?</h3>
         <p>
           Strings, numbers and booleans use their string value. A single keyed element uses its
           React key. Other children share one identity.
         </p>
-        <h3>
+        <h3 id="morphKey">
           <code>morphKey</code>
         </h3>
         <p>
@@ -141,14 +138,15 @@ export function ColorControl({
 </Taffine>`}
         />
         <h3>
-          <code>as</code> · <code>className</code> · <code>style</code>
+          <code id="as">as</code> · <code id="className">className</code> ·{' '}
+          <code id="style">style</code>
         </h3>
         <p>
           Both container and layers default to <code>span</code>. Use <code>div</code> for block
           content. Style the container with <code>className</code> or <code>style</code>. Taffine
           takes over width and height after measuring.
         </p>
-        <h3>Stylesheet policy</h3>
+        <h3 id="stylesheet-policy">Stylesheet policy</h3>
         <p>
           React instances share an inline stylesheet. A policy of <code>style-src 'self'</code>{' '}
           blocks it. Taffine does not accept a nonce.
@@ -162,21 +160,21 @@ export function ColorControl({
     title: 'Events',
     content: (
       <>
-        <h3>
+        <h3 id="onMorphStart">
           <code>onMorphStart(transition)</code>
         </h3>
         <p>
           Fires when the spring and fades start, with final blur values. If the key changes while
           sampling, only the latest switch starts.
         </p>
-        <h3>
+        <h3 id="onMorphingChange">
           <code>onMorphingChange(morphing)</code>
         </h3>
         <p>
           Reports <code>true</code> once as the fade begins, even if interrupted. Reports{' '}
           <code>false</code> once the active layer has faded in. The spring may still be moving.
         </p>
-        <h3>Initial render</h3>
+        <h3 id="initial-render">Initial render</h3>
         <p>Neither callback fires on mount or with reduced motion. Outgoing layers are inert.</p>
       </>
     ),
@@ -204,7 +202,7 @@ export function ColorControl({
     title: 'Resolve a transition',
     content: (
       <>
-        <h3>
+        <h3 id="resolveMorphTransition">
           <code>resolveMorphTransition</code>
         </h3>
         <p>
@@ -222,7 +220,7 @@ const transition = resolveMorphTransition({
   elasticity: 0.2,
 })`}
         />
-        <h3>Rendering the result</h3>
+        <h3 id="rendering">Rendering the result</h3>
         <p>
           Drive both dimensions with <code>transition.spring</code>. Fade the outgoing layer from{' '}
           <code>1</code> to <code>0</code> with <code>exit.fade</code>, and the incoming one from{' '}
@@ -241,7 +239,7 @@ const transition = resolveMorphTransition({
     title: 'Carry velocity',
     content: (
       <>
-        <h3>
+        <h3 id="resolveMorphVelocityScale">
           <code>resolveMorphVelocityScale</code>
         </h3>
         <p>
@@ -270,7 +268,8 @@ const nextVelocity = {
     content: (
       <>
         <h3>
-          <code>sampleDetailSize</code> · <code>refineMorphBlur</code>
+          <code id="sampleDetailSize">sampleDetailSize</code> ·{' '}
+          <code id="refineMorphBlur">refineMorphBlur</code>
         </h3>
         <p>
           Supply <code>detailSize</code> directly or call{' '}
@@ -282,7 +281,7 @@ const nextVelocity = {
           value={`const radius =
   layer.maxBlurPx * (1 - opacity)`}
         />
-        <h3>
+        <h3 id="blurSource">
           <code>blurSource</code>
         </h3>
         <p>
@@ -299,7 +298,7 @@ const nextVelocity = {
     title: 'Origins & credits',
     content: (
       <>
-        <h3>It started in Chimeling.</h3>
+        <h3 id="chimeling">It started in Chimeling.</h3>
         <p>Taffine grew out of LiquidMorph, a motion experiment built for Chimeling.</p>
         <p>
           Apple's Liquid Glass inspired how Taffine moves.{' '}
@@ -308,12 +307,12 @@ const nextVelocity = {
           </a>{' '}
           showed us how simple the API could be.
         </p>
-        <h3>Why Taffine?</h3>
+        <h3 id="why-taffine">Why Taffine?</h3>
         <p>
           <i>Taffy</i> + <i>affine</i>. You can stretch a piece of taffy by hand. You can stretch a
           shape with an affine transformation.
         </p>
-        <h3>Beyond the label</h3>
+        <h3 id="beyond-the-label">Beyond the label</h3>
         <p>
           A short word can turn into a whole form. Now the question is how to let the container
           stretch in two directions while keeping the new content legible.
@@ -321,7 +320,7 @@ const nextVelocity = {
         <p>
           <Link to="/#math">Explore the three controls</Link>
         </p>
-        <h3>Under the hood</h3>
+        <h3 id="under-the-hood">Under the hood</h3>
         <p>
           Motion powers the spring. Taffine uses SnapDOM to sample content on demand and pre-samples
           during idle time if the browser supports <code>requestIdleCallback</code>. On a switch it
@@ -333,67 +332,39 @@ const nextVelocity = {
   },
 ]
 
-function Contents({ active, close }: { active: string; close?: () => void }) {
-  const [filter, setFilter] = useState('')
-  const q = filter.toLowerCase().trim()
-  const matches = topics.filter(
-    t =>
-      !q ||
-      [t.title, t.group, document.getElementById(t.id)?.textContent]
-        .join(' ')
-        .toLowerCase()
-        .includes(q),
-  )
-  const best = matches.find(t => t.title.toLowerCase().includes(q) || t.id === q) ?? matches[0]
-  const first = useRef<HTMLAnchorElement>(null)
-  return (
-    <nav className={s.contents} aria-label="Contents">
-      <label>
-        <Search {...icon} size={19} variant="outline" trigger="none" />
-        <input
-          type="search"
-          placeholder="Find a topic"
-          aria-label="Filter topics"
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) first.current?.click()
-          }}
-        />
-      </label>
-      {matches.length === 0 && <p>No matching topic.</p>}
-      {matches.map((t, i) => (
-        <div key={t.id}>
-          {matches[i - 1]?.group !== t.group && <strong data-group={t.group}>{t.group}</strong>}
-          <a
-            ref={t === best ? first : null}
-            href={withFragment('', t.id)}
-            onClick={close}
-            aria-current={active === t.id ? 'location' : undefined}
-          >
-            {t.title}
-          </a>
-        </div>
-      ))}
-    </nav>
-  )
-}
 export default function References() {
   const [active, setActive] = useState('react')
-  const dialog = useRef<HTMLDialogElement>(null)
+  const [entry, setEntry] = useState<string>()
   useEffect(() => {
-    const sections = topics.map(t => document.getElementById(t.id)!)
+    const sections = topics.map(t => {
+      const section = document.getElementById(t.id)!
+      return { section, entries: topicEntries(section) }
+    })
     function update() {
       const end = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
-      setActive(
-        end
-          ? 'origins'
-          : (sections.findLast(el => el.getBoundingClientRect().top <= 90)?.id ?? 'react'),
-      )
+      const current = end
+        ? sections.at(-1)!
+        : (sections.findLast(({ section }) => section.getBoundingClientRect().top <= 90) ??
+          sections[0])
+      setActive(current.section.id)
+      // Several API names can share a heading, or the same clamped scroll position near the end.
+      const target = document.querySelector<HTMLElement>('article :target')
+      const top = target?.getBoundingClientRect().top
+      if (target && top !== undefined && top >= 0 && (end || top <= 90)) {
+        setEntry(target.id)
+      } else {
+        setEntry(current.entries.findLast(el => el.getBoundingClientRect().top <= 90)?.id)
+      }
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
-    return () => window.removeEventListener('scroll', update)
+    window.addEventListener('hashchange', update)
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('hashchange', update)
+      window.removeEventListener('resize', update)
+    }
   }, [])
   return (
     <div className={s.book}>
@@ -409,7 +380,7 @@ export default function References() {
       </div>
       <div className={s.layout}>
         <aside>
-          <Contents active={active} />
+          <Contents topics={topics} active={active} entry={entry} />
         </aside>
         <article>
           {topics.map(t => (
@@ -428,19 +399,7 @@ export default function References() {
           ))}
         </article>
       </div>
-      <button className={s.open} onClick={() => dialog.current?.showModal()}>
-        Contents
-        <ArrowUp {...trailingIcon} />
-      </button>
-      <dialog ref={dialog} aria-label="References contents">
-        <div className="line">
-          <b>Contents</b>
-          <button aria-label="Close" onClick={() => dialog.current?.close()}>
-            <X {...icon} size={22} />
-          </button>
-        </div>
-        <Contents active={active} close={() => dialog.current?.close()} />
-      </dialog>
+      <MobileContents topics={topics} active={active} entry={entry} />
     </div>
   )
 }

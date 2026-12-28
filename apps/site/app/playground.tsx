@@ -355,7 +355,12 @@ export default function Playground() {
         {scenes.map(k => {
           const { glyph: Glyph, title } = examples[k]
           return (
-            <button key={k} aria-pressed={scene === k} onClick={() => select(k)}>
+            <button
+              className="press-scale"
+              key={k}
+              aria-pressed={scene === k}
+              onClick={() => select(k)}
+            >
               <Glyph
                 {...icon}
                 size={52}
