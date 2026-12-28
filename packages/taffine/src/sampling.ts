@@ -30,9 +30,10 @@ export function watchDetail(layer: SampleLayer, mode: 'idle' | 'entering' | 'exi
   }
 
   layer.invalidate = invalidate
+  // SnapDOM inlines images independently. A load event alone doesn't make
+  // the sample stale; DOM changes and layout resizes still invalidate it.
   const observer = new MutationObserver(invalidate)
   observer.observe(node, { childList: true, characterData: true, attributes: true, subtree: true })
-  node.addEventListener('load', invalidate, true)
   document.fonts?.addEventListener('loadingdone', invalidate)
   if (canPrewarm && mode === 'idle') schedule()
 
@@ -41,7 +42,6 @@ export function watchDetail(layer: SampleLayer, mode: 'idle' | 'entering' | 'exi
     cancelIdle?.()
     if (observer.takeRecords().length) layer.sample = undefined
     observer.disconnect()
-    node.removeEventListener('load', invalidate, true)
     document.fonts?.removeEventListener('loadingdone', invalidate)
     layer.invalidate = undefined
   }

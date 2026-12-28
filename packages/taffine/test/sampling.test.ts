@@ -88,6 +88,29 @@ it('retries only invalidated content within the original deadline', async () => 
   expect(start).toHaveBeenCalledExactlyOnceWith(undefined)
 })
 
+it('keeps cached and in-flight samples when resources load during a switch', async () => {
+  stubObservers()
+  const old = layer()
+  const target = layer()
+  const cached = Promise.resolve(2)
+  old.sample = cached
+  capture.mockResolvedValue(7)
+  const leave = watchDetail(old, 'exiting')
+  const enter = watchDetail(target, 'entering')
+  const start = vi.fn()
+  prepareDetails(old, target, undefined, undefined, start)
+
+  old.node.dispatchEvent(new Event('load'))
+  target.node.dispatchEvent(new Event('load'))
+  await vi.advanceTimersByTimeAsync(0)
+
+  expect(old.sample).toBe(cached)
+  expect(capture).toHaveBeenCalledExactlyOnceWith(target.node, target.size)
+  expect(start).toHaveBeenCalledExactlyOnceWith({ from: 2, to: 7 })
+  leave()
+  enter()
+})
+
 it('resamples changed outgoing artwork without scheduling extra idle work', async () => {
   idleFrames()
   const old = layer()
@@ -98,7 +121,7 @@ it('resamples changed outgoing artwork without scheduling extra idle work', asyn
   const start = vi.fn()
   prepareDetails(old, layer(), undefined, undefined, start)
   const timers = vi.getTimerCount()
-  old.node.dispatchEvent(new Event('load'))
+  old.invalidate!()
   expect(vi.getTimerCount()).toBe(timers)
   await vi.advanceTimersByTimeAsync(200)
   expect(capture).toHaveBeenCalledTimes(1)
@@ -107,7 +130,7 @@ it('resamples changed outgoing artwork without scheduling extra idle work', asyn
   expect(capture).toHaveBeenLastCalledWith(old.node, old.size)
   expect(start).toHaveBeenCalledExactlyOnceWith({ from: 5, to: 7 })
   stop()
-  old.node.dispatchEvent(new Event('load'))
+  expect(old.invalidate).toBeUndefined()
   expect(old.sample).toBeDefined()
 })
 
@@ -256,7 +279,7 @@ it('samples only on demand without requestIdleCallback', async () => {
   stubObservers()
   const old = layer()
   const stop = watchDetail(old, 'idle')
-  old.node.dispatchEvent(new Event('load'))
+  old.invalidate!()
   expect(vi.getTimerCount()).toBe(0)
   expect(capture).not.toHaveBeenCalled()
   stop()
