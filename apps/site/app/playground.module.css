@@ -33,11 +33,16 @@
   gap: 10px;
 }
 .caption small {
-  min-width: 0;
+  flex: 1;
+  container-type: inline-size;
+  text-align: right;
+  font: 500 14px var(--type);
+}
+.deviceName {
+  max-width: 100cqi;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  font: 500 14px var(--type);
 }
 .caption > span {
   display: flex;
@@ -278,9 +283,13 @@ button.frame {
 }
 .source {
   border-top: 1px solid #15172c2d;
-  overflow: auto;
-  padding-top: 12px;
   height: 196px;
+}
+.sourceScroll {
+  height: 100%;
+  overflow: auto;
+  margin-inline: -12px;
+  padding: 12px;
 }
 .panels pre {
   white-space: pre;

@@ -103,7 +103,7 @@ function useRename(active: boolean) {
   return {
     title: 'Device name',
     onMorphStart: focusControl,
-    detail: name,
+    detail: <span className={s.deviceName}>{name}</span>,
     detailKey: name,
     key: editing ? 'form' : 'button',
     actions: 'Edit the name, then save or cancel.',
@@ -419,9 +419,11 @@ export default function Playground() {
             <CopyButton value={code} />
           </div>
           <div className={s.source}>
-            <Taffine as="div" morphKey={scene}>
-              <Code value={code} animateNumbers />
-            </Taffine>
+            <div className={s.sourceScroll}>
+              <Taffine as="div" morphKey={scene}>
+                <Code value={code} animateNumbers />
+              </Taffine>
+            </div>
           </div>
         </section>
       </div>
