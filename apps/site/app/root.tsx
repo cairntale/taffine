@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, Links, NavLink, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
+import { Links, NavLink, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
 import { defaultMorphOptions } from 'taffine/headless'
 import ArrowUpRight from 'kubai-icons-react/line/icons/arrow-up-right'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
@@ -96,7 +96,6 @@ export default function Site() {
             </a>
           </div>
           <nav aria-label="Footer">
-            <Link to="/references#origins">Origins</Link>
             <a href="https://github.com/cairntale/taffine">
               GitHub
               <ArrowUpRight {...trailingIcon} />
