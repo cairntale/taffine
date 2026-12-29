@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { resolveValue, Toaster } from 'react-hot-toast'
 import { Links, NavLink, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
 import { defaultMorphOptions } from 'taffine/headless'
 import ArrowUpRight from 'kubai-icons-react/line/icons/arrow-up-right'
@@ -90,6 +91,17 @@ export default function Site() {
       <main id="main" tabIndex={-1}>
         <Outlet context={{ settings, setSettings }} />
       </main>
+      <Toaster
+        position="bottom-center"
+        containerStyle={{ bottom: 'var(--toast-offset)' }}
+        toastOptions={{ duration: 1800, removeDelay: 220 }}
+      >
+        {toast => (
+          <div className="toast" data-visible={toast.visible} {...toast.ariaProps}>
+            {resolveValue(toast.message, toast)}
+          </div>
+        )}
+      </Toaster>
       {path !== '/playground' && (
         <footer>
           <div>

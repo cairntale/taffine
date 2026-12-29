@@ -57,7 +57,7 @@ const examples = {
 
 function CopyExample({ kind }: { kind: keyof typeof examples }) {
   const { label, value } = examples[kind]
-  const { status, copy, copied } = useCopy(value)
+  const { copy, copied } = useCopy(value)
   // The poster has room for a wider rebound than the two setup columns.
   const elasticity = kind === 'poster' ? 0.04 : 0.022
   const footprint = (
@@ -90,7 +90,7 @@ function CopyExample({ kind }: { kind: keyof typeof examples }) {
           </span>
         </span>
       </button>
-      <CopyStatus status={status} />
+      <CopyStatus copied={copied} />
     </>
   )
 }

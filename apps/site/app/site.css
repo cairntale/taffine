@@ -26,6 +26,7 @@
   --edge: 10px;
   --inset: clamp(20px, 2.4vw, 32px);
   --mast-height: 64px;
+  --toast-offset: max(30px, env(safe-area-inset-bottom));
   --corner-shape: round;
   --radius-scale: 1;
   --panel-radius: calc(14px * var(--radius-scale));
@@ -255,17 +256,23 @@ span.button-icon {
     transition: var(--press-transition);
   }
 }
-.copy-error {
+.toast {
   font: 500 14px/1.35 var(--type);
-  position: fixed;
-  bottom: 30px;
-  left: 50%;
-  translate: -50%;
+  overflow-wrap: anywhere;
   background: var(--fg);
   color: white;
-  z-index: 10;
   padding: 10px 20px;
   border-radius: 22px;
+  transition: translate 360ms cubic-bezier(0.2, 1.4, 0.38, 1);
+}
+.toast[data-visible='false'] {
+  translate: 0 calc(100% + var(--toast-offset));
+  transition: translate 180ms ease-in;
+}
+@starting-style {
+  .toast {
+    translate: 0 calc(100% + var(--toast-offset));
+  }
 }
 pre,
 code {

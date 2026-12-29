@@ -10,6 +10,7 @@ import {
   type SetStateAction,
 } from 'react'
 import NumberFlow, { NumberFlowGroup } from '@number-flow/react'
+import toast from 'react-hot-toast'
 import Taffine from 'taffine'
 import { useOutletContext } from 'react-router'
 import Check from 'kubai-icons-react/line/icons/check'
@@ -118,22 +119,27 @@ export function useCycle(
   return [index, next, set] as const
 }
 
+const copyErrorId = 'copy-failed'
+
 export function useCopy(value: string) {
-  const [result, setResult] = useState<{ value: string; status: string }>()
-  const status = result?.value === value ? result.status : ''
+  const [copiedValue, setCopiedValue] = useState<string>()
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
-      setResult({ value, status: 'Copied' })
     } catch {
-      setResult({ value, status: 'Copy failed' })
+      clearTimeout(timer.current)
+      setCopiedValue(undefined)
+      toast.error('Copy failed', { id: copyErrorId })
+      return
     }
+    toast.dismiss(copyErrorId)
+    setCopiedValue(value)
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setResult(undefined), 1800)
+    timer.current = window.setTimeout(() => setCopiedValue(undefined), 1800)
   }
-  return { status, copy, copied: status === 'Copied' }
+  return { copy, copied: copiedValue === value }
 }
 
 export function CopyIcon({ copied }: { copied: boolean }) {
@@ -145,10 +151,10 @@ export function CopyIcon({ copied }: { copied: boolean }) {
   )
 }
 
-export function CopyStatus({ status }: { status: string }) {
+export function CopyStatus({ copied }: { copied: boolean }) {
   return (
-    <span role="status" className={status === 'Copy failed' ? 'copy-error' : 'sr'}>
-      {status}
+    <span role="status" className="sr">
+      {copied ? 'Copied' : ''}
     </span>
   )
 }
@@ -162,7 +168,7 @@ export function Copy({
   label?: string
   text?: string
 }) {
-  const { status, copy, copied } = useCopy(value)
+  const { copy, copied } = useCopy(value)
   const [copying, setCopying] = useState(false)
 
   // Expand on click and keep the highlight open until the clipboard responds.
@@ -181,7 +187,7 @@ export function Copy({
     >
       {text}
       <CopyIcon copied={copied} />
-      <CopyStatus status={status} />
+      <CopyStatus copied={copied} />
     </button>
   )
 }

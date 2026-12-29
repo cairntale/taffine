@@ -296,7 +296,7 @@ return <motion.div animate={to} transition={spring} />`
 }
 
 function CopyButton({ value, link = false }: { value: string; link?: boolean }) {
-  const { copy, copied, status } = useCopy(value)
+  const { copy, copied } = useCopy(value)
   const Glyph = link ? LinkIcon : Copy
   return (
     <>
@@ -307,7 +307,7 @@ function CopyButton({ value, link = false }: { value: string; link?: boolean }) 
           <Check {...icon} variant="outline" hover={copied} />
         </IconSwap>
       </button>
-      <CopyStatus status={status} />
+      <CopyStatus copied={copied} />
     </>
   )
 }
