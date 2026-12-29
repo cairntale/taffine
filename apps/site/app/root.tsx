@@ -19,6 +19,21 @@ const origin = siteOrigin(import.meta.env.VITE_SITE_URL)
 const image = joinURL(origin, 'og.png')
 const video = joinURL(origin, 'og.mp4')
 const imageAlt = 'Taffine: Elastic UI for React. A checkmark expands into a color picker.'
+const repositoryUrl = 'https://github.com/cairntale/taffine'
+const licenseUrl = joinURL(repositoryUrl, 'blob/main/LICENSE')
+const structuredData = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: 'Taffine',
+  description: pages['/'][1],
+  url: origin,
+  image,
+  author: { '@type': 'Organization', name: 'Cairntale LLC', url: 'https://cairntale.com/' },
+  license: licenseUrl,
+  programmingLanguage: 'TypeScript',
+  codeRepository: repositoryUrl,
+  sameAs: 'https://www.npmjs.com/package/taffine',
+}).replaceAll('<', '\\u003c')
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -75,6 +90,7 @@ export default function Site() {
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={image} />
       <meta name="twitter:image:alt" content={imageAlt} />
+      {path === '/' && <script type="application/ld+json">{structuredData}</script>}
       <a href="#main" className="skip">
         Skip to content
       </a>
@@ -106,13 +122,13 @@ export default function Site() {
         <footer>
           <div>
             <small>© {copyrightYears} Cairntale LLC</small>
-            <a href="https://github.com/cairntale/taffine/blob/main/LICENSE">
+            <a href={licenseUrl}>
               MIT License
               <ArrowUpRight {...trailingIcon} />
             </a>
           </div>
           <nav aria-label="Footer">
-            <a href="https://github.com/cairntale/taffine">
+            <a href={repositoryUrl}>
               GitHub
               <ArrowUpRight {...trailingIcon} />
             </a>

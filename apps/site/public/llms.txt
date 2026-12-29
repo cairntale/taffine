@@ -1,0 +1,12 @@
+# Taffine
+
+> Taffine is a React library for elastic UI transitions.
+
+Use Taffine when size and content change together, like a color swatch expanding into a picker.
+
+## Resources
+
+- [Reference](/references)
+- [Playground](/playground)
+- [Source code](https://github.com/cairntale/taffine)
+- [npm package](https://www.npmjs.com/package/taffine)

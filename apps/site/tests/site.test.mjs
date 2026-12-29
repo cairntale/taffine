@@ -102,6 +102,29 @@ const routes = [
   ],
 ]
 
+async function readGuide() {
+  const guide = await readFile(join(client, 'llms.txt'), 'utf8')
+  const [intro] = guide.split(/^##\s/m)
+  const resources = Array.from(guide.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g))
+  return {
+    intro,
+    destination(role) {
+      const link = resources.find(([, label]) => role.test(label))
+      assert.ok(link, 'Missing resource in llms.txt: ' + role)
+      return link[2]
+    },
+  }
+}
+
+test('llms.txt gives usage context and distinguishes API docs from live examples', async () => {
+  const { intro, destination } = await readGuide()
+  assert.match(intro, /^[^#>\s-].+/m, 'Include guidance beyond the project name and summary')
+
+  const titles = new Map(routes.map(([path, title]) => [path, title]))
+  assert.match(titles.get(destination(/reference|docs/i)), /reference/i)
+  assert.match(titles.get(destination(/playground|examples/i)), /playground/i)
+})
+
 for (const [route, title, content] of routes) {
   test(route + ' has distinct, usable HTML before hydration', async () => {
     const html = await readFile(join(client, route, 'index.html'), 'utf8')
@@ -139,6 +162,20 @@ for (const [route, title, content] of routes) {
       assert.equal(meta[prefix + ':image'], joinURL(withHttps(host), 'og.png'))
     }
     assert.equal(meta['og:url'], canonical)
+    if (route === '/') {
+      const source = Array.from(
+        html.matchAll(/<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+        match => JSON.parse(match[1]),
+      ).find(item => item['@type'] === 'SoftwareSourceCode')
+      assert.ok(source, 'Agents should be able to identify the library before hydration')
+      assert.equal(source['@context'], 'https://schema.org')
+      assert.equal(source.name, meta['og:site_name'])
+      assert.equal(source.url, canonical)
+      assert.equal(source.description, meta.description)
+      const { destination } = await readGuide()
+      assert.equal(source.codeRepository, destination(/source|github/i))
+      assert.ok([source.sameAs].flat().includes(destination(/npm/i)), 'npm package mismatch')
+    }
     assert.equal(meta['og:video'], joinURL(withHttps(host), 'og.mp4'))
     assert.equal(meta['twitter:card'], 'summary_large_image')
     assert.equal(meta['twitter:site'], '@cairntale')
