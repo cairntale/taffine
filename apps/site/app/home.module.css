@@ -118,7 +118,7 @@
   font-size: clamp(30px, 4.35vw, 59px);
 }
 .tag i {
-  font: italic 1.1em/0.98 Georgia;
+  font: italic 1.1em/0.98 var(--serif);
   text-align: center;
 }
 .instruments {
@@ -365,7 +365,7 @@ button:active .paper {
   line-height: 1.03;
 }
 .intro i {
-  font: italic 56px/1 Georgia;
+  font: italic 56px/1 var(--serif);
 }
 .intro p {
   max-width: min(64ch, calc(100% - 175px));

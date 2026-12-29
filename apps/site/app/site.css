@@ -2,8 +2,9 @@
   box-sizing: border-box;
 }
 :root {
-  --type: 'Helvetica Neue', Arial, sans-serif;
-  --mono: 'SFMono-Regular', Menlo, monospace;
+  --type: 'Geist Variable', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Geist Mono Variable', 'SFMono-Regular', Menlo, monospace;
+  --serif: 'Fraunces Variable', Georgia, serif;
   --fg: #191711;
   --warm: #fff6ed;
   --milk: #fff4eb;

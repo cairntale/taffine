@@ -5,6 +5,7 @@ import { joinURL, parsePath, stringifyParsedURL, withoutTrailingSlash } from 'uf
 
 export default defineConfig(({ isPreview }) => ({
   appType: isPreview ? 'mpa' : undefined,
+  build: { manifest: true },
   plugins: [
     reactRouter(),
     imagetools(),

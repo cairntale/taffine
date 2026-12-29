@@ -22,6 +22,7 @@ import { Instruments } from './instruments'
 import { kineticStripe, kineticWrap } from './artwork'
 import { ParcelView } from './parcel'
 import { icon, trailingIcon } from './icons'
+import '@fontsource-variable/fraunces/wght-italic.css'
 import styles from './home.module.css'
 
 const beats = [

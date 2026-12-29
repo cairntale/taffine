@@ -6,6 +6,9 @@ import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import { joinURL, withoutTrailingSlash } from 'ufo'
 import { trailingIcon } from './icons'
 import { pages, siteOrigin } from './site'
+import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import '@fontsource-variable/geist/wght.css'
+import '@fontsource-variable/geist-mono/wght.css'
 import './site.css'
 
 const year = new Date().getUTCFullYear()
@@ -23,6 +26,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#191711" />
+        <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <Links />

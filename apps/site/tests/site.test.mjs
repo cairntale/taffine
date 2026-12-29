@@ -3,8 +3,56 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { joinURL, parseURL, withHttps } from 'ufo'
+import { build } from 'vite'
 
 const client = join(import.meta.dirname, '../dist/client')
+
+test('Fontsource outputs match the immutable cache rule and carry their content hash', async () => {
+  const manifest = JSON.parse(await readFile(join(client, '../client-manifest.json'), 'utf8'))
+  const fonts = new Set()
+  for (const { src, file } of Object.values(manifest)) {
+    if (/(?:^|\/)node_modules\/@fontsource(?:-variable)?\/.*\.(woff2?|ttf|otf|eot)$/i.test(src)) {
+      fonts.add(file)
+    }
+  }
+  assert.ok(fonts.size, 'No Fontsource fonts found in the client manifest')
+
+  const headers = await readFile(join(client, '_headers'), 'utf8')
+  const rule = headers.match(
+    /^(\/assets\/\*\.woff2)\r?\n[ \t]+Cache-Control: public, max-age=31536000, immutable$/m,
+  )?.[1]
+  assert.ok(rule, 'Missing immutable Fontsource cache rule')
+  const [prefix, suffix] = rule.split('*')
+  for (const file of fonts) {
+    const path = joinURL('/', file)
+    assert.ok(
+      path.startsWith(prefix) && path.endsWith(suffix),
+      'Not covered by ' + rule + ': ' + path,
+    )
+  }
+
+  // Let Vite recompute the hashes from the shipped bytes, not just check the suffix shape.
+  const { output } = await build({
+    configFile: false,
+    publicDir: false,
+    logLevel: 'silent',
+    build: {
+      write: false,
+      assetsInlineLimit: 0,
+      rolldownOptions: {
+        input: Array.from(fonts, file => join(client, file)),
+        output: { assetFileNames: '[hash][extname]' },
+      },
+    },
+  })
+  const assets = output.filter(item => item.type === 'asset')
+  assert.equal(assets.flatMap(asset => asset.names).length, fonts.size)
+  for (const asset of assets) {
+    for (const name of asset.names) {
+      assert.ok(name.endsWith('-' + asset.fileName), 'Invalid content hash: ' + name)
+    }
+  }
+})
 
 const routes = [
   [

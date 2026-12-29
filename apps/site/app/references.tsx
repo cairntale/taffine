@@ -5,6 +5,7 @@ import { Copy, Snippet } from './controls'
 import { kineticWrap } from './artwork'
 import ArrowRight from 'kubai-icons-react/line/icons/arrow-right'
 import { trailingIcon } from './icons'
+import '@fontsource-variable/geist/wght-italic.css'
 import s from './references.module.css'
 
 const topics = [
