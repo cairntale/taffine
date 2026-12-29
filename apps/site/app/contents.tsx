@@ -1,10 +1,18 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
+import {
+  animate,
+  motion,
+  useDragControls,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from 'motion/react'
 import { withFragment } from 'ufo'
 import ArrowUp from 'kubai-icons-react/line/icons/arrow-up'
 import Search from 'kubai-icons-react/line/icons/search'
 import X from 'kubai-icons-react/line/icons/x'
 import { icon, trailingIcon } from './icons'
+import { animateSheetExit, resolveSheetRelease } from './contents-drag'
 import { searchTopics, type Result, type Topic } from './reference-search'
 import s from './references.module.css'
 
@@ -125,27 +133,46 @@ export function MobileContents(props: Props) {
   )
 }
 
+const openSpring = { type: 'spring', stiffness: 480, damping: 42 } as const
+
+function fitViewport(modal: HTMLDialogElement) {
+  const viewport = window.visualViewport
+  if (!viewport) return
+  modal.style.top = viewport.offsetTop + 'px'
+  modal.style.height = viewport.height + 'px'
+}
+
 function Sheet({ dismiss, ...props }: Props & { dismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
-  const closing = useRef(false)
+  const closing = useRef<(() => void) | null>(null)
+  const pointer = useRef<number | null>(null)
+  const controls = useDragControls()
   const reduced = useReducedMotion()
-  // A fraction keeps the backdrop and panel in sync even when the keyboard resizes the sheet.
-  const progress = useMotionValue(1)
-  const y = useTransform(progress, [0, 1], ['0%', '100%'])
-  const opacity = useTransform(progress, [0, 1], [1, 0])
-  const drag = useRef({ start: 0, height: 1 })
+  const [height, setHeight] = useState(0)
+  const y = useMotionValue(0)
+  const opacity = useTransform(y, [0, Math.max(1, height)], [1, 0])
 
   useLayoutEffect(() => {
     const modal = dialog.current!
+    const panel = sheet.current!
     const viewport = window.visualViewport
     function fit() {
-      if (!viewport) return
-      modal.style.top = viewport.offsetTop + 'px'
-      modal.style.height = viewport.height + 'px'
+      // Keep the bottom edge fixed under the finger while the browser chrome moves.
+      if (pointer.current === null) fitViewport(modal)
     }
     modal.showModal()
     fit()
+    let size = panel.clientHeight
+    setHeight(size)
+    const observer = new ResizeObserver(() => {
+      if (size === panel.clientHeight) return
+      size = panel.clientHeight
+      setHeight(size)
+      // Dismissing the keyboard can change the exit destination mid-spring.
+      if (closing.current) animateSheetExit(y, panel, closing.current)
+    })
+    observer.observe(panel)
     viewport?.addEventListener('resize', fit)
     viewport?.addEventListener('scroll', fit)
     const list = modal.querySelector<HTMLElement>('.' + s.results)!
@@ -155,34 +182,35 @@ function Sheet({ dismiss, ...props }: Props & { dismiss: () => void }) {
         current.getBoundingClientRect().top -
         list.getBoundingClientRect().top +
         (current.offsetHeight - list.clientHeight) / 2
-    if (reduced) progress.set(0)
-    else animate(progress, 0, { type: 'spring', stiffness: 480, damping: 42 })
+    if (!reduced) {
+      y.jump(size)
+      animate(y, 0, openSpring)
+    }
     return () => {
+      observer.disconnect()
       viewport?.removeEventListener('resize', fit)
       viewport?.removeEventListener('scroll', fit)
-      progress.stop()
+      pointer.current = null
+      controls.cancel()
+      y.stop()
       modal.close()
     }
-  }, [progress, reduced])
+  }, [controls, reduced, y])
 
   function close(href?: string, velocity = 0) {
     if (closing.current) return
-    closing.current = true
     function finish() {
+      closing.current = null
       // Restore focus and release the scroll lock before following the fragment.
       dialog.current?.close()
       dismiss()
       if (href) window.location.assign(href)
     }
+    closing.current = finish
+    pointer.current = null
+    controls.cancel()
     if (reduced) finish()
-    else
-      animate(progress, 1, {
-        type: 'spring',
-        stiffness: 850,
-        damping: 56,
-        velocity,
-        onComplete: finish,
-      })
+    else animateSheetExit(y, sheet.current!, finish, velocity)
   }
 
   return (
@@ -195,31 +223,40 @@ function Sheet({ dismiss, ...props }: Props & { dismiss: () => void }) {
       }}
     >
       <motion.div className={s.scrim} style={{ opacity }} onClick={() => close()} />
-      <motion.div ref={sheet} className={s.sheet} style={{ y }}>
+      <motion.div
+        ref={sheet}
+        className={s.sheet}
+        style={{ y }}
+        drag="y"
+        dragControls={controls}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: height }}
+        dragElastic={false}
+        dragMomentum={false}
+        onDragEnd={(event, info) => {
+          if (closing.current || !('pointerId' in event) || pointer.current !== event.pointerId)
+            return
+          pointer.current = null
+          const release = resolveSheetRelease(event.type, info, y.get(), height)
+          fitViewport(dialog.current!)
+          if (release.dismiss) close(undefined, release.velocity)
+          else if (reduced) y.jump(0)
+          else animate(y, 0, { ...openSpring, velocity: release.velocity })
+        }}
+      >
         <div className={s.sheetHeader}>
-          <motion.div
+          <div
             className={s.grip}
-            onPanStart={() => {
-              if (closing.current) return
-              progress.stop()
-              drag.current = { start: progress.get(), height: sheet.current!.clientHeight }
-            }}
-            onPan={(_, info) => {
-              if (closing.current) return
-              const { start, height } = drag.current
-              progress.set(Math.max(0, Math.min(1, start + info.offset.y / height)))
-            }}
-            onPanEnd={(e, info) => {
-              if (closing.current) return
-              const velocity = info.velocity.y / drag.current.height
-              if (e.type !== 'pointercancel' && progress.get() + velocity * 0.18 > 0.35) {
-                close(undefined, velocity)
-              } else if (reduced) progress.set(0)
-              else animate(progress, 0, { type: 'spring', stiffness: 480, damping: 42, velocity })
+            onPointerDown={event => {
+              if (closing.current || !height || pointer.current !== null) return
+              if (!event.isPrimary || event.button !== 0) return
+              pointer.current = event.pointerId
+              // Grab a moving sheet immediately, even if this press ends without a move.
+              controls.start(event, { immediate: true })
             }}
           >
             <b>Contents</b>
-          </motion.div>
+          </div>
           <button className="press-scale" aria-label="Close" onClick={() => close()}>
             <X {...icon} size={22} />
           </button>
