@@ -64,6 +64,9 @@ export default function MorphLayer({
     const radius = maxBlurRadius.get() * (1 - opacity.get())
     return radius <= 0.01 ? 'blur(0px)' : `blur(${radius.toFixed(2)}px)`
   })
+  // Let WebKit composite a stable source while the parent blurs it. Resizing
+  // the source with the spring can flash magenta edges on iOS.
+  const willChange = useTransform(filter, value => (value === 'blur(0px)' ? 'auto' : 'transform'))
   const scaleX = useTransform([width, naturalWidth], ([current, natural]: number[]) =>
     natural > 0 && current > 0 ? current / natural : 1,
   )
@@ -147,6 +150,8 @@ export default function MorphLayer({
       <Layer
         style={{
           display: 'block',
+          width: 'max-content',
+          willChange,
           scaleX: scaled ? scaleX : 1,
           scaleY: scaled ? scaleY : 1,
           originX: 0,
