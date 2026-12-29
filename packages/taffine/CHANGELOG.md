@@ -1,5 +1,11 @@
 # taffine
 
+## 0.2.1
+
+### Patch Changes
+
+- 1a34104: Work around an iOS Safari rendering issue that can cause magenta lines to flash along the edges of content during a morph.
+
 ## 0.2.0
 
 ### Minor Changes
